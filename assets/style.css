@@ -12,3 +12,13 @@ button{min-height:40px}
 
 /* Phase 11–18: detail control */
 #detail{accent-color:var(--gold)}
+
+.material-calculator{grid-column:1/-1;padding:13px;background:#111c2d;border:1px solid #34445b;border-radius:7px}
+.material-calculator>strong{display:block;color:var(--gold);font-size:9px;letter-spacing:1.3px;margin-bottom:10px}
+.material-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.material-fields label{font-size:10px;color:var(--muted)}
+.material-fields input{display:block;width:100%;margin-top:5px;padding:8px;background:#0b1321;border:1px solid #34435a;border-radius:5px;color:var(--white);min-width:0}
+.material-results{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:10px;color:var(--muted)}
+.material-results b{color:var(--cream)}
+.material-calculator>small{display:block;color:var(--muted);font-size:9px;margin-top:9px}
+@media(max-width:620px){.material-fields{grid-template-columns:1fr}.material-results{flex-direction:column;gap:6px}}
