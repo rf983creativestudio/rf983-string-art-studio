@@ -14,7 +14,7 @@ Open `index.html` in a modern browser. No build step, server, account, API key, 
 This is an early functional prototype: local image loading, grayscale target preparation, circular nail coordinates, greedy residual line selection, preview rendering, step navigation, and CSV/PNG export.
 
 ## Accuracy and physical-build note
-This is a first-pass heuristic, not a validated production optimizer. It does not guarantee an exact reproduction. Verify board diameter, nail numbering/orientation, thread thickness/tension, and test a small pattern before building. Later phases will add stronger optimization, calibration, printable nail templates, thread-length estimation, and benchmark testing.
+This is a first-pass heuristic, not a validated production optimizer. It does not guarantee an exact reproduction. Verify board diameter, nail numbering/orientation, thread thickness/tension, and test a small pattern before building. Phase 2 adds a line-by-line playback simulation, a geometry-based thread-length estimate with a 10% allowance, and a numbered vector nail template (SVG). The estimate excludes knots, tie-offs, routing around the board edge, and real-world tension losses. The template is a layout guide: print at 100%, measure the 300 mm reference circle/page, and verify scale before marking or drilling. The optimizer remains heuristic and requires physical validation.
 
 ## Privacy
 Selected photos are processed locally in the browser and are not uploaded to a server.
