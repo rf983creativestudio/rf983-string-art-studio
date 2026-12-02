@@ -29,3 +29,7 @@ button{min-height:40px}
 #printTiledTemplate{white-space:normal}
 
 .fineprint{font-size:10px;color:var(--muted);line-height:1.5}
+
+/* Subject-priority controls */
+#focusStrength,#focusRadius{accent-color:var(--gold)}
+#artCanvas{cursor:crosshair;touch-action:manipulation}
