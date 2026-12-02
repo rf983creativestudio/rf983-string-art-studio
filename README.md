@@ -73,3 +73,6 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - The route search now runs in a dedicated Web Worker, keeping the interface responsive while candidates are evaluated. Progress is reported back to the page, and changing generation settings terminates the stale worker.
 - The worker applies a one-step squared-error reduction score to a continuous greedy nail path. It is not a globally optimal least-squares solver, and results still require visual and physical evaluation.
 - The browser performs all image processing locally; the worker receives pixel target data and nail coordinates, not a server upload.
+
+- Added an A4 tiled nail-template print workflow. Larger boards are divided into overlapping printable sheets. Print at 100% scale and align the 5 mm overlaps; verify printed dimensions before transferring nail positions.
+- The background worker samples candidate lines at 3-pixel intervals to reduce CPU cost. This approximates continuous line deposition and may affect visual fidelity; inspect the preview and validate with a physical test.
