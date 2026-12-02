@@ -65,3 +65,5 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - Square boards now place nails along the actual square perimeter, and the exported template maps those coordinates to the physical square board.
 - Thread-length estimates remain geometric approximations and require physical validation.
 - Still not honestly claimable as complete: AI face detection, automatic background removal, trained subject segmentation, true multi-spool colour optimisation, globally optimal routing, exact material consumption, and real-device/physical-build QA. These need additional algorithms, models, and/or real-world validation.
+
+- Added a user-adjustable thread allowance, spool length and spool price calculator. It estimates spool count and material cost from the geometric route length; it does not replace physical thread measurement or account for knots, tension and breakage.
