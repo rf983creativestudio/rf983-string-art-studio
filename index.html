@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10151d"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><meta name="description" content="RF983 String Art Studio — transform photographs into optimised, buildable string-art plans with numbered nail paths and printable templates.">
+<meta name="theme-color" content="#10151d"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><meta name="description" content="RF983 String Art Studio — transform photographs into buildable string-art plans using a local greedy error-reduction engine with numbered nail paths and printable templates.">
 <title>RF983 STRING ART STUDIO — From Pixels to Threads</title><link rel="stylesheet" href="assets/style.css">
 </head>
 <body><a class="skip-link" href="#main-content">Skip to workspace</a>
@@ -26,7 +26,7 @@
 <div class="field"><label for="gamma">Gamma <output id="gammaOut">1.00</output></label><input id="gamma" type="range" min="0.5" max="1.8" step="0.01" value="1"></div>
 <div class="field"><label for="invert">Target treatment</label><select id="invert"><option value="normal">Dark thread on light board</option><option value="invert">Light thread on dark board</option></select></div>
 <div class="field"><label for="crop">Image crop</label><select id="crop"><option value="square">Centre square</option><option value="contain">Fit full image</option></select></div>
-<button id="generate" class="primary" disabled>Generate optimised plan <span>→</span></button>
+<button id="generate" class="primary" disabled>Generate string-art plan <span>→</span></button>
 <button id="resetImage" class="secondary full" disabled>Reset image adjustments</button>
 <p class="privacy">Private by design: photos and projects are processed/stored locally in this browser. No account or server upload.</p>
 </aside>
@@ -37,7 +37,7 @@
 <div class="preview-actions"><button id="downloadPng" class="secondary" disabled>PNG preview</button><button id="downloadSvg" class="secondary" disabled>Vector artwork SVG</button><button id="downloadCsv" class="secondary" disabled>CSV sequence</button></div>
 <div class="build-tools"><div class="tool-stat"><small>ESTIMATED THREAD</small><strong id="threadEstimate">—</strong><span id="threadWithSlack">Generate a pattern first</span></div><div class="tool-actions"><button id="playPattern" class="secondary" disabled>▶ Play simulation</button><button id="downloadTemplate" class="secondary" disabled>Nail template SVG</button></div><label class="speed-control" for="playSpeed">Simulation speed <select id="playSpeed"><option value="1">1× · Slow</option><option value="4" selected>4× · Normal</option><option value="12">12× · Fast</option></select></label>
 <div class="material-calculator"><strong>THREAD & MATERIAL CALCULATOR</strong><div class="material-fields"><label>Extra allowance (%)<input id="wastePercent" type="number" min="0" max="100" value="15"></label><label>Spool length (metres)<input id="spoolLength" type="number" min="1" max="10000" value="100"></label><label>Spool price (₹)<input id="spoolPrice" type="number" min="0" max="1000000" step="0.01" value="150"></label></div><div class="material-results"><span>Recommended thread: <b id="recommendedThread">—</b></span><span>Spools required: <b id="spoolsNeeded">—</b></span><span>Estimated thread cost: <b id="materialCost">—</b></span></div><small>Planning estimate only. Add extra for knots, tension, routing and breakage.</small></div></div>
-<div class="metrics"><div><small>CONNECTIONS</small><b id="metricLines">—</b></div><div><small>NAILS</small><b id="metricPins">—</b></div><div><small>PATH LENGTH</small><b id="metricLength">—</b></div><div><small>ENGINE</small><b>Greedy least-squares</b></div></div>
+<div class="metrics"><div><small>CONNECTIONS</small><b id="metricLines">—</b></div><div><small>NAILS</small><b id="metricPins">—</b></div><div><small>PATH LENGTH</small><b id="metricLength">—</b></div><div><small>ENGINE</small><b>Greedy squared-error</b></div></div>
 </section>
 </section>
 <section class="panel instructions">
@@ -52,6 +52,6 @@
 <div><h3>Construction guide</h3><p>Create a print-friendly build sheet with board dimensions, nail numbering, material notes and the full connection list. Use your browser's Print → Save as PDF.</p><div class="button-row"><button id="printGuide" class="secondary" disabled>Open / print build guide</button><button id="downloadTxt" class="secondary" disabled>Text instructions</button></div><p class="fineprint">PDF creation uses your browser's print dialog; no paid PDF service is required.</p></div>
 </div>
 </section>
-<footer><span>RF983 CREATIVE STUDIOS</span><span>PHASES 1–18 · BROWSER EDITION</span><span id="appVersion">PWA-READY</span></footer>
+<footer><span>RF983 CREATIVE STUDIOS</span><span>ADVANCED BROWSER BUILD</span><span id="appVersion">LOCAL-FIRST APP</span></footer>
 </main><script src="assets/app.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").then(()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE READY";}).catch(()=>{}));}window.addEventListener("online",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· ONLINE";});window.addEventListener("offline",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE";});</script>
 </body></html>
