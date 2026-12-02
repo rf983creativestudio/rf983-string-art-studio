@@ -59,7 +59,7 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - Offline caching is best-effort and depends on the browser allowing service workers and storage.
 
 
-## Phase 11–18 engineering update
+## Additional engineering update
 - Candidate connections are now scored using a one-step reduction in squared pixel error (2*r*a - a²), rather than only positive residual darkness. The route remains greedy and continuous; it is not a globally optimal least-squares solution.
 - Added adjustable edge/detail emphasis using local image gradients. This is classical image processing, not AI face detection or semantic subject recognition.
 - Square boards now place nails along the actual square perimeter, and the exported template maps those coordinates to the physical square board.
