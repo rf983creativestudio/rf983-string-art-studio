@@ -8,7 +8,7 @@ new vm.Script(js,{filename:"assets/app.js"});
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,"HTML contains duplicate IDs");
 const idSet=new Set(ids);
-const refs=[...js.matchAll(/\$\\("([^"]+)"\\)/g)].map(m=>m[1]);
+const refs=[...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]);
 const missing=[...new Set(refs.filter(id=>!idSet.has(id)))];
 assert.deepEqual(missing,[],"JavaScript references missing HTML IDs");
 for(const path of ["assets/style.css","assets/app.js","manifest.webmanifest","sw.js","assets/icon.svg"])assert.ok(fs.existsSync(path),`Missing required app asset: ${path}`);
