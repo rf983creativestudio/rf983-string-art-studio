@@ -2,7 +2,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 const html=fs.readFileSync("index.html","utf8");
-const js=fs.readFileSync("assets/app.js","utf8");
+const js=fs.readFileSync("assets/app.js","assets/generator-worker.js","utf8");
 const css=fs.readFileSync("assets/style.css","utf8");
 new vm.Script(js,{filename:"assets/app.js"});
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
