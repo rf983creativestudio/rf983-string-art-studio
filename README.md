@@ -30,3 +30,31 @@ The thread-length result is an estimate based on ideal straight-line geometry. I
 
 ## Privacy
 Photos are loaded and processed locally. The app does not upload images or send project data to a server. Local project saves use this browser's local storage.
+
+
+## Phases 8–10 update
+### Project workspace
+- Search saved projects; rename, load and delete entries.
+- Browser-storage save failures are handled with a clear backup suggestion.
+- Imported projects are checked for basic schema, coordinate and route bounds before loading.
+- The original source photograph is not stored in project JSON; reopen/import a route without the source image.
+
+### Mobile, accessibility and offline readiness
+- Added a web app manifest, installable-app metadata, SVG icon and service-worker cache for the application shell.
+- The app can reopen offline after a successful first visit/cache installation; first use still requires network access.
+- Added keyboard skip navigation, visible focus indicators, touch-friendly controls and reduced-motion support.
+- Responsive layouts adapt to phone and tablet widths.
+
+### Quality and launch checks
+- A GitHub Actions workflow runs static smoke checks on pushes and pull requests.
+- Checks include JavaScript syntax, HTML-to-JavaScript element references, duplicate IDs, required app assets and basic PWA files.
+- These checks are not a substitute for real device/browser testing, physical construction validation or independent security review.
+
+### Known limitations / not claimed as complete
+- The current image-to-thread engine remains a greedy heuristic, not a globally optimal least-squares solver.
+- The current multi-colour mode is a preview treatment, not optimised separate spool/layer planning.
+- The square-board option does not yet place nails on a square perimeter.
+- Thread length remains an approximate straight-line estimate and requires physical verification.
+- Face detection, background removal, local importance masks, true PDF file generation, ZIP export, tiled large-board templates and real multi-device testing remain future upgrades.
+- Offline caching is best-effort and depends on the browser allowing service workers and storage.
+
