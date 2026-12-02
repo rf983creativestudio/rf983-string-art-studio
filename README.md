@@ -67,3 +67,9 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - Still not honestly claimable as complete: AI face detection, automatic background removal, trained subject segmentation, true multi-spool colour optimisation, globally optimal routing, exact material consumption, and real-device/physical-build QA. These need additional algorithms, models, and/or real-world validation.
 
 - Added a user-adjustable thread allowance, spool length and spool price calculator. It estimates spool count and material cost from the geometric route length; it does not replace physical thread measurement or account for knots, tension and breakage.
+
+
+## Background generation engine
+- The route search now runs in a dedicated Web Worker, keeping the interface responsive while candidates are evaluated. Progress is reported back to the page, and changing generation settings terminates the stale worker.
+- The worker applies a one-step squared-error reduction score to a continuous greedy nail path. It is not a globally optimal least-squares solver, and results still require visual and physical evaluation.
+- The browser performs all image processing locally; the worker receives pixel target data and nail coordinates, not a server upload.
