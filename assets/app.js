@@ -4,12 +4,12 @@ const $ = id => document.getElementById(id);
 const canvas=$("artCanvas"),ctx=canvas.getContext("2d");
 const source=document.createElement("canvas"),sctx=source.getContext("2d",{willReadFrequently:true});
 const N=420, STORE="rf983-string-art-projects-v2";
-let image=null,sequence=[],pins=[],step=0,timer=null,generated=false,projectName="Untitled string-art project",settings={};
+let image=null,sequence=[],pins=[],step=0,timer=null,worker=null,generated=false,projectName="Untitled string-art project",settings={};
 const controls=["pins","lines","darkness","brightness","contrast","gamma","detail"];
 controls.forEach(id=>$(id).addEventListener("input",()=>{const out=$(id+"Out");if(out)out.textContent=id==="lines"?Number($(id).value).toLocaleString():(["darkness","contrast","gamma"].includes(id)?Number($(id).value).toFixed(2):$(id).value);invalidatePlan();}));
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
-function invalidatePlan(){if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
+function invalidatePlan(){if(worker){worker.terminate();worker=null;$("generate").disabled=!image;$("engineState").textContent="GENERATION CANCELLED";}if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
 function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));}
 function prepareImage(){
  if(!image)return;
@@ -51,18 +51,36 @@ function applyLine(pts,residual,coverage){
  for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;residual[y*N+x]-=coverage;}
 }
 async function generate(){
- if(!image)return;stopPlayback();const s=readSettings();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);$("generate").disabled=true;$("engineState").textContent="OPTIMISING…";$("progressText").textContent="Building target image";$("progressBar").style.width="0%";await new Promise(r=>setTimeout(r,20));
- const residual=makeTarget(),used=new Set(),gap=Math.max(5,Math.floor(s.n*.035)),coverage=Math.min(.24,.052*s.dark);let current=0;
- // Greedy continuous-path optimiser: score the predicted reduction in remaining darkness for each legal candidate.
- for(let k=0;k<s.max;k++){
-  let best=-1,bestGain=0,bestPts=null;
-  for(let j=0;j<s.n;j++){if(j===current)continue;const delta=Math.abs(j-current);if(Math.min(delta,s.n-delta)<gap)continue;const key=edgeKey(current,j);if(used.has(key))continue;const pts=rasterLine(pins[current],pins[j]),gain=lineGain(pts,residual,coverage);if(gain>bestGain){bestGain=gain;best=j;bestPts=pts;}}
-  if(best<0||bestGain<.015)break;
-  used.add(edgeKey(current,best));applyLine(bestPts,residual,coverage);sequence.push({from:current,to:best});current=best;
-  if(k%10===0){$("progressText").textContent="Evaluating candidate connections…";$("progressCount").textContent=(k+1)+" / "+s.max;$("progressBar").style.width=((k+1)/s.max*100)+"%";await new Promise(r=>setTimeout(r,0));}
+ if(!image)return;stopPlayback();if(worker){worker.terminate();worker=null;}
+ const s=readSettings();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);
+ $("generate").disabled=true;$("engineState").textContent="OPTIMISING IN BACKGROUND";$("progressText").textContent="Preparing target image";$("progressBar").style.width="0%";
+ await new Promise(resolve=>setTimeout(resolve,0));
+ const target=makeTarget();
+ try{
+  worker=new Worker("./assets/generator-worker.js");
+  worker.onmessage=event=>{
+   const msg=event.data||{};
+   if(msg.type==="progress"){$("progressText").textContent="Optimising candidate thread paths…";$("progressCount").textContent=msg.done.toLocaleString()+" / "+msg.total.toLocaleString();$("progressBar").style.width=(msg.done/msg.total*100).toFixed(1)+"%";}
+   if(msg.type==="complete"){
+    sequence=Array.isArray(msg.sequence)?msg.sequence:[];worker.terminate();worker=null;generated=sequence.length>0;step=generated?1:0;
+    drawPattern(sequence.length);renderSequence();updateEstimates();$("generate").disabled=false;
+    $("engineState").textContent=generated?"PLAN GENERATED":"NO USEFUL PATH";$("progressText").textContent=generated?"Background optimisation complete":"Try different image adjustments";
+    $("progressCount").textContent=sequence.length.toLocaleString()+" connections";$("progressBar").style.width="100%";
+    ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=!generated);
+    $("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
+   }
+  };
+  worker.onerror=error=>{
+   if(worker){worker.terminate();worker=null;}
+   $("generate").disabled=false;$("engineState").textContent="ENGINE ERROR";$("progressText").textContent="The background engine stopped. Reload the page and try again.";
+   console.error("RF983 generation worker error",error);
+  };
+  worker.postMessage({target:target.buffer,pins,max:s.max,dark:s.dark,n:N},[target.buffer]);
+ }catch(error){
+  if(worker){worker.terminate();worker=null;}
+  $("generate").disabled=false;$("engineState").textContent="WORKER UNAVAILABLE";$("progressText").textContent="This browser could not start the background generator.";
+  console.error(error);
  }
- generated=sequence.length>0;step=generated?1:0;drawPattern(sequence.length);renderSequence();updateEstimates();$("generate").disabled=false;$("engineState").textContent=generated?"PLAN GENERATED":"NO USEFUL PATH";$("progressText").textContent=generated?"Optimisation complete":"Try different image adjustments";$("progressCount").textContent=sequence.length.toLocaleString()+" connections";$("progressBar").style.width="100%";
- ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=!generated);$("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
 }
 function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
 function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.78;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.27;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
