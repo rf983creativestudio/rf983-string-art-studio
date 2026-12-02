@@ -24,7 +24,8 @@ function prepareImage(){
 function drawSource(){ctx.clearRect(0,0,900,900);ctx.drawImage(source,0,0,900,900);}
 $("photoInput").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert("Choose a JPG, PNG or WebP image.");return;}const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{image=img;URL.revokeObjectURL(url);invalidatePlan();$("emptyState").hidden=true;$("generate").disabled=false;$("resetImage").disabled=false;$("engineState").textContent="IMAGE READY";prepareImage();sequence=[];generated=false;};img.onerror=()=>{URL.revokeObjectURL(url);alert("Could not open this image.");};img.src=url;});
 ["brightness","contrast","gamma","invert","crop"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
-["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));\n$("customSize").addEventListener("input",invalidatePlan);
+["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
+$("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma"].forEach((id,i)=>$(id).value=[0,1,1][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
