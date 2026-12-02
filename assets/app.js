@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const canvas = $("artCanvas"), ctx = canvas.getContext("2d", {willReadFrequently:true});
   const sourceCanvas = document.createElement("canvas"), sourceCtx = sourceCanvas.getContext("2d", {willReadFrequently:true});
-  let sourceImage = null, sequence = [], currentStep = 0, pins = [], target = null, generated = false;
+  let sourceImage = null, sequence = [], currentStep = 0, pins = [], target = null, generated = false, playbackTimer = null;
   const SIZE = 420;
 
   const sliders = [["pins","pinsOut",v=>v],["lines","linesOut",v=>Number(v).toLocaleString()],["darkness","darknessOut",v=>Number(v).toFixed(2)]];
@@ -75,9 +75,9 @@
       sequence.push({from,to});current=to;
       if(k%8===0){$("progressText").textContent="Optimising continuous thread path…";$("progressCount").textContent=(k+1)+" / "+maxLines;$("progressBar").style.width=((k+1)/maxLines*100)+"%";await new Promise(r=>setTimeout(r,0));}
     }
-    generated=true;currentStep=sequence.length?1:0;drawPattern();renderSequence();$("generate").disabled=false;
+    generated=true;currentStep=sequence.length?1:0;drawPattern();renderSequence();updateBuildEstimates();$("generate").disabled=false;
     $("engineState").textContent="PATTERN GENERATED";$("progressText").textContent="Pattern ready";$("progressCount").textContent=sequence.length.toLocaleString()+" connections";$("progressBar").style.width="100%";
-    $("downloadPng").disabled=!sequence.length;$("downloadCsv").disabled=!sequence.length;$("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
+    $("downloadPng").disabled=!sequence.length;$("downloadCsv").disabled=!sequence.length;$("downloadTemplate").disabled=!pins.length;$("playPattern").disabled=!sequence.length;$("playPattern").textContent="▶ Play simulation";$("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
   }
 
   function drawPattern(){
@@ -102,9 +102,50 @@
     $("prevStep").disabled=currentStep<=1;$("nextStep").disabled=currentStep>=sequence.length;
     $("progressCount").textContent=`${Math.max(0,currentStep)} / ${sequence.length}`;
   }
+
+  function updateBuildEstimates(){
+    const diameter=Number($("size").value);
+    if(!sequence.length || !Number.isFinite(diameter)){ $("threadEstimate").textContent="—"; return; }
+    let pixels=0;
+    for(const s of sequence){const a=pins[s.from],b=pins[s.to];pixels+=Math.hypot(a.x-b.x,a.y-b.y);}
+    const cm=pixels/(SIZE*.93)*diameter;
+    $("threadEstimate").textContent=(cm/100).toFixed(2)+" m";
+    $("threadWithSlack").textContent="Approx. "+(cm*1.10/100).toFixed(2)+" m with 10% allowance · actual use varies with knots and tension";
+  }
+  function stopPlayback(){
+    if(playbackTimer){clearInterval(playbackTimer);playbackTimer=null;}
+    $("playPattern").textContent="▶ Play simulation";
+  }
+  function startPlayback(){
+    if(!sequence.length)return;
+    if(playbackTimer){stopPlayback();return;}
+    if(currentStep>=sequence.length)currentStep=0;
+    $("playPattern").textContent="Ⅱ Pause simulation";
+    const speed=Number($("playSpeed").value)||4;
+    playbackTimer=setInterval(()=>{
+      currentStep=Math.min(sequence.length,currentStep+speed);
+      drawPattern();renderSequence();
+      if(currentStep>=sequence.length)stopPlayback();
+    },120);
+  }
+  function downloadNailTemplate(){
+    if(!pins.length)return;
+    const diameter=Number($("size").value),radius=140,center=150;
+    const circles=pins.map((p,i)=>{
+      const x=center+(p.x-SIZE/2)/(SIZE*.465)*radius;
+      const y=center+(p.y-SIZE/2)/(SIZE*.465)*radius;
+      const tx=center+(p.x-SIZE/2)/(SIZE*.465)*(radius+12);
+      const ty=center+(p.y-SIZE/2)/(SIZE*.465)*(radius+12);
+      return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="1.8" fill="#111"/><text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" font-size="5" text-anchor="middle" dominant-baseline="middle">'+(i+1)+'</text>';
+    }).join("");
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="300mm" viewBox="0 0 300 300"><rect width="300" height="300" fill="white"/><circle cx="150" cy="150" r="140" fill="none" stroke="#777" stroke-width=".3"/>'+circles+'<text x="150" y="12" text-anchor="middle" font-family="Arial" font-size="5">RF983 STRING ART STUDIO · '+pins.length+' NAILS · '+diameter+' cm board</text><text x="150" y="292" text-anchor="middle" font-family="Arial" font-size="4">Print at 100% scale. Verify the printed 300 mm page and board size before marking.</text></svg>';
+    const blob=new Blob([svg],{type:"image/svg+xml"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="rf983-nail-template.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+
   $("generate").addEventListener("click",generate);
-  $("prevStep").addEventListener("click",()=>{if(currentStep>1){currentStep--;drawPattern();renderSequence();}});
-  $("nextStep").addEventListener("click",()=>{if(currentStep<sequence.length){currentStep++;drawPattern();renderSequence();}});
+  $("playPattern").addEventListener("click",startPlayback);\n  $("downloadTemplate").addEventListener("click",downloadNailTemplate);\n  $("prevStep").addEventListener("click",()=>{stopPlayback();if(currentStep>1){currentStep--;drawPattern();renderSequence();}});
+  $("nextStep").addEventListener("click",()=>{stopPlayback();if(currentStep<sequence.length){currentStep++;drawPattern();renderSequence();}});
   $("downloadPng").addEventListener("click",()=>{const a=document.createElement("a");a.download="rf983-string-art-preview.png";a.href=canvas.toDataURL("image/png");a.click();});
   $("downloadCsv").addEventListener("click",()=>{const rows=["Step,From nail,To nail",...sequence.map((s,i)=>`${i+1},${s.from+1},${s.to+1}`)];const blob=new Blob([rows.join("\n")],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rf983-string-art-sequence.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 })();
