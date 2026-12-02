@@ -5,12 +5,12 @@ const canvas=$("artCanvas"),ctx=canvas.getContext("2d");
 const source=document.createElement("canvas"),sctx=source.getContext("2d",{willReadFrequently:true});
 const N=420, STORE="rf983-string-art-projects-v2";
 let image=null,sequence=[],pins=[],step=0,timer=null,generated=false,projectName="Untitled string-art project",settings={};
-const controls=["pins","lines","darkness","brightness","contrast","gamma"];
+const controls=["pins","lines","darkness","brightness","contrast","gamma","detail"];
 controls.forEach(id=>$(id).addEventListener("input",()=>{const out=$(id+"Out");if(out)out.textContent=id==="lines"?Number($(id).value).toLocaleString():(["darkness","contrast","gamma"].includes(id)?Number($(id).value).toFixed(2):$(id).value);invalidatePlan();}));
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,size:$("size").value,shape:$("boardShape").value};}
+function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,size:$("size").value,shape:$("boardShape").value};}
 function invalidatePlan(){if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
-function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("size").value=s.size;$("boardShape").value=s.shape;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));}
+function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("size").value=s.size;$("boardShape").value=s.shape;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));}
 function prepareImage(){
  if(!image)return;
  source.width=N;source.height=N;sctx.fillStyle=$("invert").value==="invert"?"#111":"#fff";sctx.fillRect(0,0,N,N);
@@ -26,12 +26,29 @@ $("photoInput").addEventListener("change",e=>{const f=e.target.files&&e.target.f
 ["brightness","contrast","gamma","invert","crop"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",invalidatePlan));
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma"].forEach((id,i)=>$(id).value=[0,1,1][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-function makePins(n){const a=[],r=N*.465,c=N/2;for(let i=0;i<n;i++){const t=-Math.PI/2+2*Math.PI*i/n;a.push({x:c+Math.cos(t)*r,y:c+Math.sin(t)*r});}return a;}
+function makePins(n){
+ const a=[],m=N*.045,span=N-2*m;
+ if(settings.shape==="square"){
+  for(let i=0;i<n;i++){let d=i/n*4*span,x,y;if(d<span){x=m+d;y=m;}else if((d-=span)<span){x=N-m;y=m+d;}else if((d-=span)<span){x=N-m-d;y=N-m;}else{d-=span;x=m;y=N-m-d;}a.push({x,y});}
+ }else{const r=N*.465,c=N/2;for(let i=0;i<n;i++){const t=-Math.PI/2+2*Math.PI*i/n;a.push({x:c+Math.cos(t)*r,y:c+Math.sin(t)*r});}}
+ return a;
+}
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*1.25),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
-function makeTarget(){const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);for(let p=0;p<t.length;p++)t[p]=(255-d[p*4])/255;return t;}
-function lineGain(pts,residual,coverage){let gain=0;for(let q=0;q<pts.length;q+=2){const x=pts[q][0],y=pts[q][1];if(x>1&&x<N-1&&y>1&&y<N-1){const v=residual[y*N+x];gain+=v>0?Math.min(v,coverage):0;}}return gain;}
-function applyLine(pts,residual,coverage){for(let q=0;q<pts.length;q++){const x=pts[q][0],y=pts[q][1];if(x>=0&&x<N&&y>=0&&y<N){const idx=y*N+x;residual[idx]=Math.max(0,residual[idx]-coverage);}}}
+function makeTarget(){
+ const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100;
+ const gray=i=>(255-d[i*4])/255;
+ for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));t[p]=Math.max(0,Math.min(1,base+Math.hypot(gx,gy)*detail*.65));}
+ return t;
+}
+function lineGain(pts,residual,coverage){
+ let gain=0;const seen=new Set();
+ for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;const idx=y*N+x;if(seen.has(idx))continue;seen.add(idx);const r=residual[idx];gain+=2*r*coverage-coverage*coverage;}
+ return gain;
+}
+function applyLine(pts,residual,coverage){
+ const seen=new Set();for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;const idx=y*N+x;if(seen.has(idx))continue;seen.add(idx);residual[idx]-=coverage;}
+}
 async function generate(){
  if(!image)return;stopPlayback();const s=readSettings();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);$("generate").disabled=true;$("engineState").textContent="OPTIMISING…";$("progressText").textContent="Building target image";$("progressBar").style.width="0%";await new Promise(r=>setTimeout(r,20));
  const residual=makeTarget(),used=new Set(),gap=Math.max(5,Math.floor(s.n*.035)),coverage=Math.min(.24,.052*s.dark);let current=0;
@@ -54,7 +71,13 @@ function geometryLength(){let px=0;sequence.forEach(z=>{px+=Math.hypot(pins[z.fr
 function updateEstimates(){const mm=geometryLength(),m=mm/1000;$("threadEstimate").textContent=m.toFixed(2)+" m";$("threadWithSlack").textContent="Planning allowance (+15%): "+(m*1.15).toFixed(2)+" m · excludes knots and tie-offs";$("metricLines").textContent=sequence.length.toLocaleString();$("metricPins").textContent=pins.length;$("metricLength").textContent=m.toFixed(2)+" m";}
 function stopPlayback(){if(timer){clearInterval(timer);timer=null;}$("playPattern").textContent="▶ Play simulation";}
 function play(){if(!sequence.length)return;if(timer){stopPlayback();return;}if(step>=sequence.length)step=0;$("playPattern").textContent="Ⅱ Pause";const speed=+$("playSpeed").value||4;timer=setInterval(()=>{step=Math.min(sequence.length,step+speed);drawPattern(step);renderSequence();if(step>=sequence.length)stopPlayback();},120);}
-function templateSvg(){const cm=Number(settings.size)||40,mm=cm*10,c=mm/2,r=c-12,shape=settings.shape;const marks=pins.map((p,i)=>{const x=c+(p.x-N/2)/(N*.465)*r,y=c+(p.y-N/2)/(N*.465)*r,tx=c+(p.x-N/2)/(N*.465)*(r+8),ty=c+(p.y-N/2)/(N*.465)*(r+8);return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="1.6" fill="#111"/><text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" font-size="4.2" text-anchor="middle" dominant-baseline="middle">'+(i+1)+'</text>';}).join("");const outline=shape==="square"?'<rect x="12" y="12" width="'+(mm-24)+'" height="'+(mm-24)+'" fill="none" stroke="#777" stroke-width=".3"/>':'<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="#777" stroke-width=".3"/>';return '<svg xmlns="http://www.w3.org/2000/svg" width="'+mm+'mm" height="'+mm+'mm" viewBox="0 0 '+mm+' '+mm+'"><rect width="100%" height="100%" fill="white"/>'+outline+marks+'<text x="'+c+'" y="6" font-size="3" text-anchor="middle">RF983 STRING ART · '+pins.length+' NAILS · '+cm+' cm</text></svg>';}
+function templateSvg(){
+ const cm=Number(settings.size)||40,mm=cm*10,c=mm/2,m=12,span=mm-2*m,shape=settings.shape;
+ const map=p=>({x:m+(p.x-N*.045)/(N*.91)*span,y:m+(p.y-N*.045)/(N*.91)*span});
+ const marks=pins.map((p,i)=>{const q=map(p),angle=Math.atan2(q.y-c,q.x-c),tx=q.x+Math.cos(angle)*5,ty=q.y+Math.sin(angle)*5;return '<circle cx="'+q.x.toFixed(2)+'" cy="'+q.y.toFixed(2)+'" r="1.6" fill="#111"/><text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" font-size="4.2" text-anchor="middle" dominant-baseline="middle">'+(i+1)+'</text>';}).join("");
+ const outline=shape==="square"?'<rect x="12" y="12" width="'+span+'" height="'+span+'" fill="none" stroke="#777" stroke-width=".3"/>':'<circle cx="'+c+'" cy="'+c+'" r="'+(c-12)+'" fill="none" stroke="#777" stroke-width=".3"/>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+mm+'mm" height="'+mm+'mm" viewBox="0 0 '+mm+' '+mm+'"><rect width="100%" height="100%" fill="white"/>'+outline+marks+'<text x="'+c+'" y="6" font-size="3" text-anchor="middle">RF983 STRING ART · '+pins.length+' NAILS · '+cm+' cm</text></svg>';
+}
 function artSvg(){const lines=sequence.map((z,i)=>'<line x1="'+pins[z.from].x+'" y1="'+pins[z.from].y+'" x2="'+pins[z.to].x+'" y2="'+pins[z.to].y+'" stroke="'+colorAt(i)+'" stroke-opacity=".27" stroke-width=".8"/>').join("");return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 '+N+' '+N+'"><rect width="'+N+'" height="'+N+'" fill="'+(settings.invert==="invert"?"#111820":"#f8f5ed")+'"/>'+lines+'</svg>';}
 function csvText(){return ["Step,From nail,To nail",...sequence.map((z,i)=>(i+1)+","+(z.from+1)+","+(z.to+1))].join("\n");}
 function textGuide(){return "RF983 STRING ART STUDIO — BUILD INSTRUCTIONS\nProject: "+projectName+"\nBoard: "+(settings.size==="custom"?"Custom":settings.size+" cm")+" · Shape: "+settings.shape+"\nNails: "+pins.length+" · Connections: "+sequence.length+"\nEstimated thread: "+(geometryLength()/1000).toFixed(2)+" m (add allowance; verify physically)\n\nNail numbering: viewed from the front, nail 1 is at the top (12 o'clock), numbering proceeds clockwise.\nStart by tying thread securely at nail 1. Follow each row in order without cutting the thread. Finish with a secure knot.\n\n"+sequence.map((z,i)=>(i+1)+". Nail "+(z.from+1)+" → Nail "+(z.to+1)).join("\n")+"\n\nIMPORTANT: estimates are geometric approximations. Confirm print scale, board dimensions, nail positions, thread type and tension before making the final artwork.";}
