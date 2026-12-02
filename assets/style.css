@@ -27,3 +27,5 @@ button{min-height:40px}
 #engineState{transition:color .2s ease}
 
 #printTiledTemplate{white-space:normal}
+
+.fineprint{font-size:10px;color:var(--muted);line-height:1.5}
