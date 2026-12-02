@@ -81,3 +81,10 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - Circular SVG templates now use a radial coordinate mapping that matches the physical circular nail radius; square templates retain their perimeter mapping.
 
 - Added optional local corner-colour background cleanup for plain backgrounds. It flood-fills edge-connected pixels similar to the four image corners and replaces them with the selected board background. It is not AI segmentation and can remove unwanted regions if the subject touches the image edge or shares the background colour; inspect the processed preview before generating.
+
+
+## Subject-priority focus (new)
+- Click the preview to position a manual focus point, then adjust focus emphasis and area size.
+- The local target-preparation stage applies a smooth Gaussian importance boost around that point before the worker optimises the route. This can help reserve more thread detail for a face or other important subject region.
+- Focus coordinates and controls are included in project JSON. The focus marker is a preparation overlay, not part of the final string-art export.
+- This is manual, classical image weighting—not AI face detection, face recognition or semantic segmentation. It does not guarantee facial likeness; compare previews and tune the focus area.
