@@ -33,7 +33,7 @@ function makePins(n){
  }else{const r=N*.465,c=N/2;for(let i=0;i<n;i++){const t=-Math.PI/2+2*Math.PI*i/n;a.push({x:c+Math.cos(t)*r,y:c+Math.sin(t)*r});}}
  return a;
 }
-function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*1.25),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
+function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100;
@@ -42,12 +42,12 @@ function makeTarget(){
  return t;
 }
 function lineGain(pts,residual,coverage){
- let gain=0;const seen=new Set();
- for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;const idx=y*N+x;if(seen.has(idx))continue;seen.add(idx);const r=residual[idx];gain+=2*r*coverage-coverage*coverage;}
+ let gain=0;
+ for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;const r=residual[y*N+x];gain+=2*r*coverage-coverage*coverage;}
  return gain;
 }
 function applyLine(pts,residual,coverage){
- const seen=new Set();for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;const idx=y*N+x;if(seen.has(idx))continue;seen.add(idx);residual[idx]-=coverage;}
+ for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;residual[y*N+x]-=coverage;}
 }
 async function generate(){
  if(!image)return;stopPlayback();const s=readSettings();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);$("generate").disabled=true;$("engineState").textContent="OPTIMISING…";$("progressText").textContent="Building target image";$("progressBar").style.width="0%";await new Promise(r=>setTimeout(r,20));
