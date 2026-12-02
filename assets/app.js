@@ -130,7 +130,7 @@
   }
   function downloadNailTemplate(){
     if(!pins.length)return;
-    const diameter=Number($("size").value),radius=140,center=150;
+    const diameter=Number($("size").value),boardMm=(Number.isFinite(diameter)?diameter:40)*10,center=boardMm/2,radius=center-10;
     const circles=pins.map((p,i)=>{
       const x=center+(p.x-SIZE/2)/(SIZE*.465)*radius;
       const y=center+(p.y-SIZE/2)/(SIZE*.465)*radius;
@@ -138,7 +138,7 @@
       const ty=center+(p.y-SIZE/2)/(SIZE*.465)*(radius+12);
       return '<circle cx="'+x.toFixed(2)+'" cy="'+y.toFixed(2)+'" r="1.8" fill="#111"/><text x="'+tx.toFixed(2)+'" y="'+ty.toFixed(2)+'" font-size="5" text-anchor="middle" dominant-baseline="middle">'+(i+1)+'</text>';
     }).join("");
-    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="300mm" viewBox="0 0 300 300"><rect width="300" height="300" fill="white"/><circle cx="150" cy="150" r="140" fill="none" stroke="#777" stroke-width=".3"/>'+circles+'<text x="150" y="12" text-anchor="middle" font-family="Arial" font-size="5">RF983 STRING ART STUDIO · '+pins.length+' NAILS · '+diameter+' cm board</text><text x="150" y="292" text-anchor="middle" font-family="Arial" font-size="4">Print at 100% scale. Verify the printed 300 mm page and board size before marking.</text></svg>';
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+boardMm+'mm" height="'+boardMm+'mm" viewBox="0 0 '+boardMm+' '+boardMm+'"><rect width="'+boardMm+'" height="'+boardMm+'" fill="white"/><circle cx="'+center+'" cy="'+center+'" r="'+radius+'" fill="none" stroke="#777" stroke-width=".3"/>'+circles+'<text x="'+center+'" y="5" text-anchor="middle" font-family="Arial" font-size="3">RF983 STRING ART STUDIO · '+pins.length+' NAILS · '+diameter+' cm board</text><text x="'+center+'" y="'+(boardMm-4)+'" text-anchor="middle" font-family="Arial" font-size="2.5">Print at 100% / actual size. Disable fit-to-page; tile across pages if needed.</text></svg>';
     const blob=new Blob([svg],{type:"image/svg+xml"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="rf983-nail-template.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
   }
