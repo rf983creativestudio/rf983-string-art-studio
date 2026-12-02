@@ -16,7 +16,8 @@
 <div class="field"><label for="pins">Number of nails <output id="pinsOut">240</output></label><input id="pins" type="range" min="80" max="360" step="10" value="240"><div class="range-labels"><span>80 · simpler</span><span>360 · finer</span></div></div>
 <div class="field"><label for="lines">Thread connections <output id="linesOut">2,500</output></label><input id="lines" type="range" min="300" max="10000" step="100" value="2500"><div class="range-labels"><span>300</span><span>10,000</span></div></div>
 <div class="field"><label for="darkness">Thread deposition <output id="darknessOut">0.82</output></label><input id="darkness" type="range" min="0.25" max="1.5" step="0.01" value="0.82"></div>
-<div class="field"><label for="boardShape">Board shape</label><select id="boardShape"><option value="circle">Circular</option><option value="square">Square (preview guide)</option></select></div>
+<div class="field"><label for="detail">Edge/detail emphasis <output id="detailOut">35</output></label><input id="detail" type="range" min="0" max="100" step="5" value="35"><div class="range-labels"><span>Softer tones</span><span>Sharper edges</span></div></div>
+<div class="field"><label for="boardShape">Board shape</label><select id="boardShape"><option value="circle">Circular</option><option value="square">Square perimeter</option></select></div>
 <div class="field"><label for="size">Board diameter / width</label><select id="size"><option value="30">30 cm</option><option value="40" selected>40 cm</option><option value="50">50 cm</option><option value="60">60 cm</option><option value="custom">Custom · scale manually</option></select></div>
 <div class="field"><label for="lineColor">Thread colour</label><select id="lineColor"><option value="black">Black</option><option value="white">White</option><option value="red">Red</option><option value="blue">Blue</option><option value="gold">Gold</option><option value="green">Green</option><option value="multi">Multi-colour preview</option></select></div>
 <div class="subheading">IMAGE PREPARATION</div>
@@ -35,7 +36,7 @@
 <div class="progress-row"><span id="progressText">No pattern generated</span><span id="progressCount">0 / 0</span></div><div class="progress-track"><div id="progressBar"></div></div>
 <div class="preview-actions"><button id="downloadPng" class="secondary" disabled>PNG preview</button><button id="downloadSvg" class="secondary" disabled>Vector artwork SVG</button><button id="downloadCsv" class="secondary" disabled>CSV sequence</button></div>
 <div class="build-tools"><div class="tool-stat"><small>ESTIMATED THREAD</small><strong id="threadEstimate">—</strong><span id="threadWithSlack">Generate a pattern first</span></div><div class="tool-actions"><button id="playPattern" class="secondary" disabled>▶ Play simulation</button><button id="downloadTemplate" class="secondary" disabled>Nail template SVG</button></div><label class="speed-control" for="playSpeed">Simulation speed <select id="playSpeed"><option value="1">1× · Slow</option><option value="4" selected>4× · Normal</option><option value="12">12× · Fast</option></select></label></div>
-<div class="metrics"><div><small>CONNECTIONS</small><b id="metricLines">—</b></div><div><small>NAILS</small><b id="metricPins">—</b></div><div><small>PATH LENGTH</small><b id="metricLength">—</b></div><div><small>ENGINE</small><b>Greedy error reduction</b></div></div>
+<div class="metrics"><div><small>CONNECTIONS</small><b id="metricLines">—</b></div><div><small>NAILS</small><b id="metricPins">—</b></div><div><small>PATH LENGTH</small><b id="metricLength">—</b></div><div><small>ENGINE</small><b>Greedy least-squares</b></div></div>
 </section>
 </section>
 <section class="panel instructions">
@@ -50,6 +51,6 @@
 <div><h3>Construction guide</h3><p>Create a print-friendly build sheet with board dimensions, nail numbering, material notes and the full connection list. Use your browser's Print → Save as PDF.</p><div class="button-row"><button id="printGuide" class="secondary" disabled>Open / print build guide</button><button id="downloadTxt" class="secondary" disabled>Text instructions</button></div><p class="fineprint">PDF creation uses your browser's print dialog; no paid PDF service is required.</p></div>
 </div>
 </section>
-<footer><span>RF983 CREATIVE STUDIOS</span><span>PHASES 1–10 · BROWSER EDITION</span><span id="appVersion">PWA-READY</span></footer>
+<footer><span>RF983 CREATIVE STUDIOS</span><span>PHASES 1–18 · BROWSER EDITION</span><span id="appVersion">PWA-READY</span></footer>
 </main><script src="assets/app.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").then(()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE READY";}).catch(()=>{}));}window.addEventListener("online",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· ONLINE";});window.addEventListener("offline",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE";});</script>
 </body></html>
