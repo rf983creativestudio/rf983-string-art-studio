@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10151d"><meta name="description" content="RF983 String Art Studio — transform photographs into optimised, buildable string-art plans with numbered nail paths and printable templates.">
+<meta name="theme-color" content="#10151d"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><meta name="description" content="RF983 String Art Studio — transform photographs into optimised, buildable string-art plans with numbered nail paths and printable templates.">
 <title>RF983 STRING ART STUDIO — From Pixels to Threads</title><link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
-<header class="topbar"><a class="brand" href="#"><span class="brand-mark">R</span><span>RF983 <b>STRING ART STUDIO</b><small>FROM PIXELS TO THREADS.</small></span></a><span class="status"><i></i> LOCAL ART ENGINE</span></header>
-<main>
+<body><a class="skip-link" href="#main-content">Skip to workspace</a>
+<header class="topbar"><a class="brand" href="#"><span class="brand-mark">R</span><span>RF983 <b>STRING ART STUDIO</b><small>FROM PIXELS TO THREADS.</small></span></a><span class="status"><i></i> LOCAL ART ENGINE <span id="offlineStatus" aria-live="polite">· ONLINE</span></span></header>
+<main id="main-content">
 <section class="hero"><p class="eyebrow">PHOTO → THREAD → ART</p><h1>Turn photographs<br><em>into physical string art.</em></h1><p class="intro">Prepare an image, calculate a continuous nail-to-nail path, preview the build and export a practical construction pack. Your image stays on this device.</p></section>
 <section class="workspace">
 <aside class="panel controls">
@@ -46,10 +46,10 @@
 <section class="panel export-panel">
 <div class="section-heading"><span>04 / PROJECT & EXPORT CENTRE</span><span class="engine-state">LOCAL WORKSPACE</span></div>
 <div class="export-grid">
-<div><h3>Save this project</h3><p>Keep your settings, nail route and generated preview metadata in this browser, or export a portable project file.</p><div class="button-row"><button id="saveProject" class="secondary" disabled>Save to this browser</button><button id="exportProject" class="secondary" disabled>Export project JSON</button><button id="importProject" class="secondary">Import project JSON</button><input id="projectInput" type="file" accept="application/json" hidden></div><div id="savedProjects" class="saved-list"><span class="muted">No saved projects yet.</span></div></div>
+<div><h3>Save this project</h3><p>Keep your settings, nail route and generated preview metadata in this browser, or export a portable project file.</p><div class="button-row"><button id="saveProject" class="secondary" disabled>Save to this browser</button><button id="exportProject" class="secondary" disabled>Export project JSON</button><button id="importProject" class="secondary">Import project JSON</button><input id="projectInput" type="file" accept="application/json" hidden></div><label class="project-search-label" for="projectSearch">Find saved projects</label><input id="projectSearch" class="project-search" type="search" placeholder="Search project names" autocomplete="off"><div id="savedProjects" class="saved-list" aria-live="polite"><span class="muted">No saved projects yet.</span></div></div>
 <div><h3>Construction guide</h3><p>Create a print-friendly build sheet with board dimensions, nail numbering, material notes and the full connection list. Use your browser's Print → Save as PDF.</p><div class="button-row"><button id="printGuide" class="secondary" disabled>Open / print build guide</button><button id="downloadTxt" class="secondary" disabled>Text instructions</button></div><p class="fineprint">PDF creation uses your browser's print dialog; no paid PDF service is required.</p></div>
 </div>
 </section>
-<footer><span>RF983 CREATIVE STUDIOS</span><span>PHASES 1–7 · BROWSER EDITION</span></footer>
-</main><script src="assets/app.js"></script>
+<footer><span>RF983 CREATIVE STUDIOS</span><span>PHASES 1–10 · BROWSER EDITION</span><span id="appVersion">PWA-READY</span></footer>
+</main><script src="assets/app.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").then(()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE READY";}).catch(()=>{}));}window.addEventListener("online",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· ONLINE";});window.addEventListener("offline",()=>{const s=document.getElementById("offlineStatus");if(s)s.textContent="· OFFLINE";});</script>
 </body></html>
