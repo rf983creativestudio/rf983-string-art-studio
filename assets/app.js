@@ -41,7 +41,8 @@ function updateFocusLabels(){if($("focusStrengthOut"))$("focusStrengthOut").text
 $("photoInput").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert("Choose a JPG, PNG or WebP image.");return;}const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{image=img;URL.revokeObjectURL(url);invalidatePlan();$("emptyState").hidden=true;$("generate").disabled=false;$("resetImage").disabled=false;$("engineState").textContent="IMAGE READY";prepareImage();sequence=[];generated=false;};img.onerror=()=>{URL.revokeObjectURL(url);alert("Could not open this image.");};img.src=url;});
 ["focusStrength","focusRadius"].forEach(id=>$(id).addEventListener("input",()=>{updateFocusLabels();if(image){invalidatePlan();prepareImage();}}));
 canvas.addEventListener("click",event=>{if(!image)return;const rect=canvas.getBoundingClientRect();focusPoint={x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};updateFocusLabels();invalidatePlan();prepareImage();});
-updateFocusLabels();\n["brightness","contrast","gamma","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
+updateFocusLabels();
+["brightness","contrast","gamma","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma"].forEach((id,i)=>$(id).value=[0,1,1][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
