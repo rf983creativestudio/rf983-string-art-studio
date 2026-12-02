@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <meta name="description" content="RF983 String Art Studio — turn photographs into step-by-step string art plans.">
+  <title>RF983 STRING ART STUDIO</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark">R</span><span>RF983 <b>STRING ART STUDIO</b><small>CREATIVITY. TECHNOLOGY. IMPACT.</small></span></a><span class="status"><i></i> BROWSER-BASED ENGINE</span></header>
+  <main>
+    <section class="hero"><p class="eyebrow">PHOTO → THREAD → ART</p><h1>Make a photograph<br><em>by connecting the dots.</em></h1><p class="intro">Upload a photo, generate a calculated thread path, then follow the numbered nail-to-nail instructions to build it by hand.</p></section>
+    <section class="workspace">
+      <aside class="panel controls"><div class="section-heading"><span>01 / SOURCE IMAGE</span><span class="step-dot">01</span></div><label class="upload" for="photoInput"><strong>＋ Choose a photograph</strong><small>JPG, PNG or WebP · processed on this device</small></label><input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp">
+        <div class="field"><label for="pins">Number of nails <output id="pinsOut">240</output></label><input id="pins" type="range" min="80" max="360" step="10" value="240"><div class="range-labels"><span>80 · simpler</span><span>360 · finer</span></div></div>
+        <div class="field"><label for="lines">Thread connections <output id="linesOut">2,500</output></label><input id="lines" type="range" min="500" max="8000" step="100" value="2500"><div class="range-labels"><span>500</span><span>8,000</span></div></div>
+        <div class="field"><label for="darkness">Line darkness <output id="darknessOut">0.82</output></label><input id="darkness" type="range" min="0.25" max="1.5" step="0.01" value="0.82"></div>
+        <div class="field"><label for="size">Board diameter</label><select id="size"><option value="30">30 cm</option><option value="40" selected>40 cm</option><option value="50">50 cm</option><option value="60">60 cm</option><option value="custom">Custom / scale later</option></select></div>
+        <div class="field"><label for="lineColor">Thread colour</label><select id="lineColor"><option value="black">Black</option><option value="white">White (dark board)</option><option value="red">Red</option><option value="blue">Blue</option></select></div>
+        <button id="generate" class="primary" disabled>Generate string-art plan <span>→</span></button><p class="privacy">Your image stays in your browser. It is not uploaded to a server.</p>
+      </aside>
+      <section class="panel preview-panel"><div class="section-heading"><span>02 / LIVE ARTWORK</span><span id="engineState" class="engine-state">WAITING FOR IMAGE</span></div><div class="canvas-wrap"><canvas id="artCanvas" width="900" height="900" aria-label="String art preview"></canvas><div id="emptyState" class="empty-state"><div class="empty-icon">◎</div><b>Your string-art preview appears here</b><span>Choose a photo to begin</span></div></div><div class="progress-row"><span id="progressText">No pattern generated</span><span id="progressCount">0 / 0</span></div><div class="progress-track"><div id="progressBar"></div></div><div class="preview-actions"><button id="downloadPng" class="secondary" disabled>Download preview</button><button id="downloadCsv" class="secondary" disabled>Export nail sequence</button></div></section>
+    </section>
+    <section class="panel instructions"><div class="section-heading"><span>03 / BUILD INSTRUCTIONS</span><span class="engine-state">NUMBERED CONNECTIONS</span></div><div class="instruction-intro"><div><h2>Follow the thread path</h2><p>Each row means: take the thread from the current nail to the next nail.</p></div><div class="instruction-buttons"><button id="prevStep" class="secondary" disabled>← Previous</button><button id="nextStep" class="secondary" disabled>Next connection →</button></div></div><div class="current-step"><span class="step-label">CURRENT CONNECTION</span><strong id="currentConnection">— → —</strong><span id="stepDescription">Generate a pattern to see the first connection.</span></div><div id="sequence" class="sequence"><p class="muted">Your numbered sequence will appear here after generation.</p></div></section>
+    <footer><span>RF983 CREATIVE STUDIOS</span><span>EARLY ACCESS · PHASE 1 ENGINE</span></footer>
+  </main><script src="assets/app.js"></script>
+</body>
+</html>
