@@ -22,3 +22,6 @@ button{min-height:40px}
 .material-results b{color:var(--cream)}
 .material-calculator>small{display:block;color:var(--muted);font-size:9px;margin-top:9px}
 @media(max-width:620px){.material-fields{grid-template-columns:1fr}.material-results{flex-direction:column;gap:6px}}
+
+/* Background engine feedback */
+#engineState{transition:color .2s ease}
