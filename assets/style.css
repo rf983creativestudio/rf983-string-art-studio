@@ -9,3 +9,6 @@ button{min-height:40px}
 .saved-actions{display:flex;gap:5px;flex-wrap:wrap}.saved-actions button{font-size:10px;padding:6px}
 @media(max-width:620px){.saved-row{align-items:flex-start;flex-direction:column}.saved-actions{width:100%}.saved-actions button{flex:1}.primary,.secondary{min-height:44px}.field select,.project-search{min-height:44px}.status{max-width:52%;text-align:right;line-height:1.5}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Phase 11–18: detail control */
+#detail{accent-color:var(--gold)}
