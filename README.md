@@ -76,3 +76,6 @@ Photos are loaded and processed locally. The app does not upload images or send 
 
 - Added an A4 tiled nail-template print workflow. Larger boards are divided into overlapping printable sheets. Print at 100% scale and align the 5 mm overlaps; verify printed dimensions before transferring nail positions.
 - The background worker samples candidate lines at 3-pixel intervals to reduce CPU cost. This approximates continuous line deposition and may affect visual fidelity; inspect the preview and validate with a physical test.
+
+- Project JSON imports now reject out-of-board nail coordinates, unreasonable generation limits and unknown board/colour settings before restoring a saved route.
+- Circular SVG templates now use a radial coordinate mapping that matches the physical circular nail radius; square templates retain their perimeter mapping.
