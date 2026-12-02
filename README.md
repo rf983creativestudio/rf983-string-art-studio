@@ -79,3 +79,5 @@ Photos are loaded and processed locally. The app does not upload images or send 
 
 - Project JSON imports now reject out-of-board nail coordinates, unreasonable generation limits and unknown board/colour settings before restoring a saved route.
 - Circular SVG templates now use a radial coordinate mapping that matches the physical circular nail radius; square templates retain their perimeter mapping.
+
+- Added optional local corner-colour background cleanup for plain backgrounds. It flood-fills edge-connected pixels similar to the four image corners and replaces them with the selected board background. It is not AI segmentation and can remove unwanted regions if the subject touches the image edge or shares the background colour; inspect the processed preview before generating.
