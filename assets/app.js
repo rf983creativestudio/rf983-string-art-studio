@@ -8,9 +8,23 @@ let image=null,sequence=[],pins=[],step=0,timer=null,worker=null,generated=false
 const controls=["pins","lines","darkness","brightness","contrast","gamma","detail"];
 controls.forEach(id=>$(id).addEventListener("input",()=>{const out=$(id+"Out");if(out)out.textContent=id==="lines"?Number($(id).value).toLocaleString():(["darkness","contrast","gamma"].includes(id)?Number($(id).value).toFixed(2):$(id).value);invalidatePlan();}));
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
+function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,backgroundMode:$("backgroundMode").value,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
 function invalidatePlan(){if(worker){worker.terminate();worker=null;$("generate").disabled=!image;$("engineState").textContent="GENERATION CANCELLED";}if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
-function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));}
+function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("backgroundMode").value=s.backgroundMode||"off";$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));}
+function makeCornerBackgroundMask(data){
+ const mask=new Uint8Array(N*N),queue=new Int32Array(N*N),threshold=58*58;
+ const seeds=[0,N-1,(N-1)*N,N*N-1];
+ for(const seed of seeds){
+  const si=seed*4,sr=data[si],sg=data[si+1],sb=data[si+2];let head=0,tail=0;
+  if(mask[seed])continue;mask[seed]=1;queue[tail++]=seed;
+  while(head<tail){
+   const p=queue[head++],x=p%N,y=(p/N)|0;
+   const add=q=>{if(mask[q])return;const i=q*4,dr=data[i]-sr,dg=data[i+1]-sg,db=data[i+2]-sb;if(dr*dr+dg*dg+db*db<=threshold){mask[q]=1;queue[tail++]=q;}};
+   if(x>0)add(p-1);if(x<N-1)add(p+1);if(y>0)add(p-N);if(y<N-1)add(p+N);
+  }
+ }
+ return mask;
+}
 function prepareImage(){
  if(!image)return;
  source.width=N;source.height=N;sctx.fillStyle=$("invert").value==="invert"?"#111":"#fff";sctx.fillRect(0,0,N,N);
@@ -18,12 +32,13 @@ function prepareImage(){
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
  else{const side=Math.min(image.width,image.height),sx=(image.width-side)/2,sy=(image.height-side)/2;sctx.drawImage(image,sx,sy,side,side,0,0,N,N);}
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
- for(let i=0;i<d.data.length;i+=4){let g=(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;g=Math.max(0,Math.min(1,((g-.5)*contrast+.5)+bright/255));g=Math.pow(g,1/gamma);if(inv)g=1-g;const v=Math.round(g*255);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}
+ const backgroundMask=$("backgroundMode").value==="corner"?makeCornerBackgroundMask(d.data):null;
+ for(let i=0;i<d.data.length;i+=4){let g=backgroundMask&&backgroundMask[i/4]?(inv?0:1):(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;g=Math.max(0,Math.min(1,((g-.5)*contrast+.5)+bright/255));g=Math.pow(g,1/gamma);if(inv)g=1-g;const v=Math.round(g*255);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}
  sctx.putImageData(d,0,0);drawSource();
 }
 function drawSource(){ctx.clearRect(0,0,900,900);ctx.drawImage(source,0,0,900,900);}
 $("photoInput").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)){alert("Choose a JPG, PNG or WebP image.");return;}const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{image=img;URL.revokeObjectURL(url);invalidatePlan();$("emptyState").hidden=true;$("generate").disabled=false;$("resetImage").disabled=false;$("engineState").textContent="IMAGE READY";prepareImage();sequence=[];generated=false;};img.onerror=()=>{URL.revokeObjectURL(url);alert("Could not open this image.");};img.src=url;});
-["brightness","contrast","gamma","invert","crop"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
+["brightness","contrast","gamma","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma"].forEach((id,i)=>$(id).value=[0,1,1][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
