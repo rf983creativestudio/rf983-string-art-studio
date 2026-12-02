@@ -25,3 +25,5 @@ button{min-height:40px}
 
 /* Background engine feedback */
 #engineState{transition:color .2s ease}
+
+#printTiledTemplate{white-space:normal}
