@@ -58,3 +58,10 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - Face detection, background removal, local importance masks, true PDF file generation, ZIP export, tiled large-board templates and real multi-device testing remain future upgrades.
 - Offline caching is best-effort and depends on the browser allowing service workers and storage.
 
+
+## Phase 11–18 engineering update
+- Candidate connections are now scored using a one-step reduction in squared pixel error (2*r*a - a²), rather than only positive residual darkness. The route remains greedy and continuous; it is not a globally optimal least-squares solution.
+- Added adjustable edge/detail emphasis using local image gradients. This is classical image processing, not AI face detection or semantic subject recognition.
+- Square boards now place nails along the actual square perimeter, and the exported template maps those coordinates to the physical square board.
+- Thread-length estimates remain geometric approximations and require physical validation.
+- Still not honestly claimable as complete: AI face detection, automatic background removal, trained subject segmentation, true multi-spool colour optimisation, globally optimal routing, exact material consumption, and real-device/physical-build QA. These need additional algorithms, models, and/or real-world validation.
