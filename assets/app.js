@@ -37,6 +37,7 @@ function prepareImage(){
  const gray=new Float32Array(N*N),integral=new Float64Array((N+1)*(N+1));
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=y*N+x,i=p*4;gray[p]=(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;}
  for(let y=1;y<=N;y++){let row=0;for(let x=1;x<=N;x++){row+=gray[(y-1)*N+x-1];integral[y*(N+1)+x]=integral[(y-1)*(N+1)+x]+row;}}
+ // Integral-image local contrast preserves local facial transitions without globally crushing shadows.
  const radius=16;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   const p=y*N+x,i=p*4;let g=gray[p];
