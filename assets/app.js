@@ -65,7 +65,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift","facePriority"].forEach((id,i)=>$(id).value=[0,1,1,50,25,85][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:8500,darkness:.58,brightness:5,contrast:1.04,gamma:1.12,detail:60,localContrast:75,shadowLift:30,facePriority:90};Object.entries(values).forEach(([id,value])=>$(id).value=value);$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:8500,darkness:.58,brightness:5,contrast:1.04,gamma:1.12,detail:60,localContrast:75,shadowLift:30,facePriority:90,focusStrength:25,focusRadius:32};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.435,y:.52};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
