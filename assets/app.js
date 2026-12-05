@@ -65,7 +65,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,25,10][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:320,lines:6500,darkness:.50,brightness:3,contrast:1.02,gamma:1.05,detail:40,localContrast:25,shadowLift:10,focusStrength:30,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.45,y:.54};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:9000,darkness:.42,brightness:0,contrast:1.00,gamma:1.00,detail:65,localContrast:35,shadowLift:8,focusStrength:0,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.45,y:.54};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
@@ -76,24 +76,24 @@ function makePins(n){
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
- const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100;
+ const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
  const gray=i=>(255-d[i*4])/255;
- // Photo-specific portrait map for the supplied 666x695 photograph.
- // The face occupies the central region; dark room/background and outer hair
- // are deliberately down-weighted so they cannot consume most of the thread path.
- const cx=.50*N,cy=.53*N,rx=.285*N,ry=.335*N;
+ // The supplied portrait is framed around a central face. A soft oval mask
+ // reduces the dark room and outer hair, while a restrained tonal curve keeps
+ // the skin from becoming a solid dark mass. Fine luminance edges preserve
+ // eyes, brows, nostrils, lips and the face outline.
+ const cx=.49*N,cy=.535*N,rx=.305*N,ry=.335*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
-  const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));
-  const dx=(x-cx)/rx,dy=(y-cy)/ry;
-  const radial=dx*dx+dy*dy;
-  const face=Math.exp(-radial*1.35);
-  const regionWeight=.34+2.05*face;
-  const edge=Math.hypot(gx,gy);
-  // Face tonal detail receives the strongest weight; outside the face only
-  // a restrained silhouette contribution remains.
-  const faceDetail=edge*(.18+1.45*face)*detail;
-  const tonal=base*regionWeight;
-  t[p]=Math.max(0,Math.min(1.5,tonal+faceDetail));
+  const p=y*N+x,base=gray(p);
+  const gx=Math.abs(gray(p-1)-gray(p+1));
+  const gy=Math.abs(gray(p-N)-gray(p+N));
+  const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
+  const face=Math.exp(-radial*1.65);
+  const regionWeight=.22+1.38*face;
+  const tonal=Math.pow(base,1.42)*.58;
+  const edges=Math.min(.75,(gx+gy)*1.65);
+  const eyeMouthDetail=Math.min(.35,Math.hypot(gx,gy)*2.0)*face;
+  t[p]=Math.max(0,Math.min(1.5,(tonal+edges*.72+eyeMouthDetail)*regionWeight));
  }
  return t;
 }
