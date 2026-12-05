@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10151d"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><meta name="description" content="RF983 String Art Studio — transform photographs into buildable string-art plans using a local greedy error-reduction engine with numbered nail paths and printable templates.">
-<title>RF983 STRING ART STUDIO — From Pixels to Threads</title><link rel="stylesheet" href="assets/style.css">
+<meta name="theme-color" content="#10151d"><meta name="color-scheme" content="dark"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg" type="image/svg+xml"><meta name="description" content="RF983 Portrait String Art — a dedicated, local portrait-to-string-art workspace.">
+<title>RF983 PORTRAIT STRING ART — RF983</title><link rel="stylesheet" href="assets/style.css">
 </head>
 <body><a class="skip-link" href="#main-content">Skip to workspace</a>
 <header class="topbar"><a class="brand" href="#"><span class="brand-mark">R</span><span>RF983 <b>STRING ART STUDIO</b><small>FROM PIXELS TO THREADS.</small></span></a><span class="status"><i></i> LOCAL ART ENGINE <span id="offlineStatus" aria-live="polite">· ONLINE</span></span></header>
 <main id="main-content">
-<section class="hero"><p class="eyebrow">PHOTO → THREAD → ART</p><h1>Turn photographs<br><em>into physical string art.</em></h1><p class="intro">Prepare an image, calculate a continuous nail-to-nail path, preview the build and export a practical construction pack. Your image stays on this device.</p></section>
+<section class="hero"><p class="eyebrow">ONE PORTRAIT. ONE PURPOSE.</p><h1>Her portrait,<br><em>made from thread.</em></h1><p class="intro">This workspace is now dedicated to creating the clearest possible string-art portrait from your chosen photograph. The portrait profile is applied automatically; your photo stays on this device.</p></section>
 <section class="workspace">
 <aside class="panel controls">
-<div class="section-heading"><span>01 / SOURCE & SETTINGS</span><span class="step-dot">01</span></div>
-<label class="upload" for="photoInput"><strong>＋ Choose a photograph</strong><small>JPG, PNG or WebP · processed on this device</small></label><input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp">
+<div class="section-heading"><span>01 / PORTRAIT SOURCE</span><span class="step-dot">01</span></div>
+<label class="upload" for="photoInput"><strong>＋ Select her original photograph</strong><small>Choose the same original photo · JPG, PNG or WebP</small></label><input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp"><p class="portrait-note">Portrait settings apply automatically. After the photo appears, click the centre of her face in the preview to position the focus point, then generate.</p>
 <div class="field"><label for="pins">Number of nails <output id="pinsOut">240</output></label><input id="pins" type="range" min="80" max="360" step="10" value="240"><div class="range-labels"><span>80 · simpler</span><span>360 · finer</span></div></div>
 <div class="field"><label for="lines">Thread connections <output id="linesOut">2,500</output></label><input id="lines" type="range" min="300" max="10000" step="100" value="7500"><div class="range-labels"><span>300</span><span>10,000</span></div></div>
 <div class="field"><label for="darkness">Thread deposition <output id="darknessOut">0.82</output></label><input id="darkness" type="range" min="0.25" max="1.5" step="0.01" value="0.82"></div>
@@ -37,8 +37,8 @@
 <p class="privacy">Private by design: photos and projects are processed/stored locally in this browser. No account or server upload.</p>
 </aside>
 <section class="panel preview-panel">
-<div class="section-heading"><span>02 / LIVE ARTWORK</span><span id="engineState" class="engine-state">WAITING FOR IMAGE</span></div>
-<div class="canvas-wrap"><canvas id="artCanvas" width="900" height="900" aria-label="String art preview"></canvas><div id="emptyState" class="empty-state"><div class="empty-icon">◎</div><b>Your string-art preview appears here</b><span>Choose a photo to begin</span></div></div>
+<div class="section-heading"><span>02 / HER STRING-ART RESULT</span><span id="engineState" class="engine-state">WAITING FOR IMAGE</span></div>
+<div class="canvas-wrap"><canvas id="artCanvas" width="900" height="900" aria-label="String art preview"></canvas><div id="emptyState" class="empty-state"><div class="empty-icon">◎</div><b>Her portrait will appear here</b><span>Select the original photo to begin</span></div></div>
 <div class="progress-row"><span id="progressText">No pattern generated</span><span id="progressCount">0 / 0</span></div><div class="progress-track"><div id="progressBar"></div></div>
 <div class="preview-actions"><button id="downloadPng" class="secondary" disabled>PNG preview</button><button id="downloadSvg" class="secondary" disabled>Vector artwork SVG</button><button id="downloadCsv" class="secondary" disabled>CSV sequence</button></div>
 <div class="build-tools"><div class="tool-stat"><small>ESTIMATED THREAD</small><strong id="threadEstimate">—</strong><span id="threadWithSlack">Generate a pattern first</span></div><div class="tool-actions"><button id="playPattern" class="secondary" disabled>▶ Play simulation</button><button id="downloadTemplate" class="secondary" disabled>Nail template SVG</button><button id="printTiledTemplate" class="secondary" disabled>Print A4 tiled template</button></div><label class="speed-control" for="playSpeed">Simulation speed <select id="playSpeed"><option value="1">1× · Slow</option><option value="4" selected>4× · Normal</option><option value="12">12× · Fast</option></select></label>
