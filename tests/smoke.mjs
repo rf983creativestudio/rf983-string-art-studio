@@ -33,7 +33,7 @@ assert.match(html,/One photograph\. One carefully tuned string-art design/);
 assert.match(js,/const face=Math\.exp\(-radial\*1\.85\)/);
 assert.match(js,/Hand-calibrated map for this exact portrait crop/);
 assert.match(js,/const eyeL=gaussian/);
-assert.match(js,/const mouth=gaussian/);
+assert.match(js,/const mouth=gaussian/);\nassert.match(js,/const tone=Math\\.pow\\(base,1\\.72\\)\\*\\(\\.10\\+\\.12\\*face\\)/);\nassert.match(js,/lines:7200/);\nassert.match(js,/ctx\\.globalAlpha=\\.22/);
 assert.match(js,/image\.width\*\.815/);
 assert.match(js,/makeCornerBackgroundMask/);
 assert.match(js,/backgroundMode/);
