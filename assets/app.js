@@ -85,28 +85,32 @@ function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
  const gray=i=>(255-d[i*4])/255;
- // Sparse, feature-led target: reduce broad skin-tone fill so the face is
- // not buried under crossings. Preserve only strong facial transitions,
- // with extra priority around the eyes and mouth.
+ // Face-first target: keep smooth skin areas quiet and reserve most of the
+ // thread detail for narrow landmark bands and the natural face outline.
  const gaussian=(x,y,cx,cy,sx,sy)=>{
   const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
  };
  const cx=.535*N,cy=.565*N,rx=.405*N,ry=.455*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
-  const p=y*N+x,base=gray(p);
+  const p=y*N+x,base=gray(p),nx=x/N,ny=y/N;
   const gx=Math.abs(gray(p-1)-gray(p+1));
   const gy=Math.abs(gray(p-N)-gray(p+N));
   const edge=Math.min(.9,(gx+gy)*2.15);
   const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
   const face=Math.exp(-radial*1.85);
-  const eyeL=gaussian(x/N,y/N,.415,.455,.075,.055);
-  const eyeR=gaussian(x/N,y/N,.700,.478,.075,.055);
-  const mouth=gaussian(x/N,y/N,.565,.682,.13,.055);
-  const features=Math.max(eyeL,eyeR,mouth);
-  // Skin-tone shading is deliberately sparse. Edges carry the likeness;
-  // feature zones get a little more weight, not a solid dark fill.
-  const tone=Math.pow(base,1.72)*(.10+.12*face);
-  const contour=edge*(.16+.46*face+1.12*features);
+  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.045,2));
+  const eyeL=gaussian(nx,ny,.415,.455,.075,.020);
+  const eyeR=gaussian(nx,ny,.700,.478,.075,.020);
+  const browL=gaussian(nx,ny,.415,.421,.080,.014);
+  const browR=gaussian(nx,ny,.700,.442,.080,.014);
+  const noseBridge=gaussian(nx,ny,.555,.555,.014,.065);
+  const noseBase=gaussian(nx,ny,.565,.615,.050,.018);
+  const mouth=gaussian(nx,ny,.565,.682,.105,.020);
+  const features=Math.max(eyeL,eyeR,browL,browR,noseBridge,noseBase,mouth);
+  // Minimal cheek/forehead fill prevents dense crossings; crisp edges inside
+  // the eye, nose and mouth bands receive the strongest selection priority.
+  const tone=Math.pow(base,1.72)*(.035+.055*face);
+  const contour=edge*(.10+.24*face+2.05*features+.62*jaw);
   t[p]=Math.max(0,Math.min(.82,tone+contour));
  }
  return t;
