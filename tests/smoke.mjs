@@ -32,7 +32,7 @@ assert.match(js,/const browL=gaussian/);
 assert.match(js,/const noseBridge=gaussian/);
 assert.match(js,/const mouth=gaussian/);
 assert.match(js,/const tone=Math\.pow\(base,1\.72\)\*\(\.035\+\.055\*face\)/);
-assert.match(js,/lines:6800/);
+assert.match(js,/lines:8200/);
 assert.match(js,/ctx\.globalAlpha=\.22/);
 assert.match(js,/image\.width\*\.815/);
 assert.match(worker,/type:"complete"/);
