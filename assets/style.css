@@ -63,3 +63,23 @@ footer{max-width:1180px;padding-left:24px;padding-right:24px}
  .preview-panel{order:2}
  .controls .primary{margin-top:14px}
 }
+
+/* Single-portrait edition: fixed engine, no user tuning controls. */
+.hero .eyebrow{color:var(--gold)}
+.hero h1{max-width:760px}
+.hero .intro{max-width:680px}
+.controls .field,.controls .subheading,.controls>.fineprint,.controls #portraitPreset,.controls #resetImage,
+.controls #focusPosition{display:none!important}
+.controls .portrait-note{display:block}
+.controls .primary{display:block;width:100%;margin-top:18px}
+.controls .privacy{margin-top:14px}
+#artCanvas{cursor:default}
+#downloadSvg,#downloadCsv{display:inline-flex!important}
+.build-tools{display:grid!important}
+.metrics{display:grid!important}
+.instructions{display:block!important}
+.export-panel{display:none!important}
+.preview-actions{display:flex;flex-wrap:wrap;gap:8px}
+.preview-actions button{flex:1 1 150px}
+.sequence{max-height:320px;overflow:auto}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.controls{order:1}.preview-panel{order:2}}
