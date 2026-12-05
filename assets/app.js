@@ -82,7 +82,7 @@ function makeTarget(){
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));
   const ellipse=Math.sqrt(((x-faceX)/faceRX)**2+((y-faceY)/faceRY)**2),edge=Math.max(0,Math.min(1,(1.12-ellipse)/.24)),faceMask=edge*edge*(3-2*edge);
   const priority=1+faceStrength*(1.05*faceMask-.62*(1-faceMask));
-  t[p]=Math.max(0,Math.min(1.8,(base+Math.hypot(gx,gy)*detail*.72)*(1+focus*Math.exp(-((x-fx)*(x-fx)+(y-fy)*(y-fy))/(2*radius*radius)))*priority);
+  t[p]=Math.max(0,Math.min(1.8,(base+Math.hypot(gx,gy)*detail*.72)*(1+focus*Math.exp(-((x-fx)*(x-fx)+(y-fy)*(y-fy))/(2*radius*radius)) )*priority));
  }
  return t;
 }
