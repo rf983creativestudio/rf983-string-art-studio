@@ -33,3 +33,8 @@ button{min-height:40px}
 /* Subject-priority controls */
 #focusStrength,#focusRadius{accent-color:var(--gold)}
 #artCanvas{cursor:crosshair;touch-action:manipulation}
+
+
+/* Portrait clarity controls */
+#localContrast,#shadowLift{accent-color:var(--gold)}
+#portraitPreset{border-color:var(--gold);color:var(--cream);margin-top:10px}
