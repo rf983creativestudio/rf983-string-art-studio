@@ -38,3 +38,6 @@ button{min-height:40px}
 /* Portrait clarity controls */
 #localContrast,#shadowLift{accent-color:var(--gold)}
 #portraitPreset{border-color:var(--gold);color:var(--cream);margin-top:10px}
+
+/* Face-priority portrait optimisation */
+#facePriority{accent-color:var(--gold)}
