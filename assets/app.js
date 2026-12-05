@@ -5,12 +5,12 @@ const canvas=$("artCanvas"),ctx=canvas.getContext("2d");
 const source=document.createElement("canvas"),sctx=source.getContext("2d",{willReadFrequently:true});
 const N=420, STORE="rf983-string-art-projects-v2";
 let image=null,sequence=[],pins=[],step=0,timer=null,worker=null,generated=false,projectName="Untitled string-art project",settings={},focusPoint={x:.5,y:.5};
-const controls=["pins","lines","darkness","brightness","contrast","gamma","detail"];
+const controls=["pins","lines","darkness","brightness","contrast","gamma","detail","localContrast","shadowLift"];
 controls.forEach(id=>$(id).addEventListener("input",()=>{const out=$(id+"Out");if(out)out.textContent=id==="lines"?Number($(id).value).toLocaleString():(["darkness","contrast","gamma"].includes(id)?Number($(id).value).toFixed(2):$(id).value);invalidatePlan();}));
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,backgroundMode:$("backgroundMode").value,focusStrength:+$("focusStrength").value,focusRadius:+$("focusRadius").value,focusX:focusPoint.x,focusY:focusPoint.y,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
+function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,localContrast:+$("localContrast").value,shadowLift:+$("shadowLift").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,backgroundMode:$("backgroundMode").value,focusStrength:+$("focusStrength").value,focusRadius:+$("focusRadius").value,focusX:focusPoint.x,focusY:focusPoint.y,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
 function invalidatePlan(){if(worker){worker.terminate();worker=null;$("generate").disabled=!image;$("engineState").textContent="GENERATION CANCELLED";}if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
-function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("backgroundMode").value=s.backgroundMode||"off";$("focusStrength").value=s.focusStrength??45;$("focusRadius").value=s.focusRadius??22;focusPoint={x:Number.isFinite(s.focusX)?Math.max(0,Math.min(1,s.focusX)):.5,y:Number.isFinite(s.focusY)?Math.max(0,Math.min(1,s.focusY)):.5};$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));updateFocusLabels();}
+function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("localContrast").value=s.localContrast??50;$("shadowLift").value=s.shadowLift??25;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("backgroundMode").value=s.backgroundMode||"off";$("focusStrength").value=s.focusStrength??45;$("focusRadius").value=s.focusRadius??22;focusPoint={x:Number.isFinite(s.focusX)?Math.max(0,Math.min(1,s.focusX)):.5,y:Number.isFinite(s.focusY)?Math.max(0,Math.min(1,s.focusY)):.5};$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));updateFocusLabels();}
 function makeCornerBackgroundMask(data){
  const mask=new Uint8Array(N*N),queue=new Int32Array(N*N),threshold=58*58;
  const seeds=[0,N-1,(N-1)*N,N*N-1];
@@ -32,8 +32,23 @@ function prepareImage(){
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
  else{const side=Math.min(image.width,image.height),sx=(image.width-side)/2,sy=(image.height-side)/2;sctx.drawImage(image,sx,sy,side,side,0,0,N,N);}
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
+ const localAmount=(+$("localContrast").value||0)/100,shadowAmount=(+$("shadowLift").value||0)/100;
  const backgroundMask=$("backgroundMode").value==="corner"?makeCornerBackgroundMask(d.data):null;
- for(let i=0;i<d.data.length;i+=4){let g=backgroundMask&&backgroundMask[i/4]?(inv?0:1):(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;g=Math.max(0,Math.min(1,((g-.5)*contrast+.5)+bright/255));g=Math.pow(g,1/gamma);if(inv)g=1-g;const v=Math.round(g*255);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}
+ const gray=new Float32Array(N*N),integral=new Float64Array((N+1)*(N+1));
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=y*N+x,i=p*4;gray[p]=(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;}
+ for(let y=1;y<=N;y++){let row=0;for(let x=1;x<=N;x++){row+=gray[(y-1)*N+x-1];integral[y*(N+1)+x]=integral[(y-1)*(N+1)+x]+row;}}
+ const radius=16;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const p=y*N+x,i=p*4;let g=gray[p];
+  if(localAmount>0){const x0=Math.max(0,x-radius),x1=Math.min(N-1,x+radius),y0=Math.max(0,y-radius),y1=Math.min(N-1,y+radius),w=x1-x0+1,h=y1-y0+1,stride=N+1;
+   const sum=integral[(y1+1)*stride+x1+1]-integral[y0*stride+x1+1]-integral[(y1+1)*stride+x0]+integral[y0*stride+x0];
+   g+=(g-sum/(w*h))*localAmount*.9;
+  }
+  if(shadowAmount>0)g+=Math.max(0,.62-g)*shadowAmount*.55;
+  if(backgroundMask&&backgroundMask[p])g=inv?0:1;
+  g=Math.max(0,Math.min(1,((g-.5)*contrast+.5)+bright/255));g=Math.pow(g,1/gamma);if(inv)g=1-g;
+  const v=Math.round(g*255);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;
+ }
  sctx.putImageData(d,0,0);drawSource();
 }
 function drawSource(){ctx.clearRect(0,0,900,900);ctx.drawImage(source,0,0,900,900);if(+$("focusStrength").value>0){const x=focusPoint.x*900,y=focusPoint.y*900,r=+$("focusRadius").value*9;ctx.save();ctx.strokeStyle="#d4af37";ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x-12,y);ctx.lineTo(x+12,y);ctx.moveTo(x,y-12);ctx.lineTo(x,y+12);ctx.stroke();ctx.restore();}}
@@ -42,10 +57,11 @@ $("photoInput").addEventListener("change",e=>{const f=e.target.files&&e.target.f
 ["focusStrength","focusRadius"].forEach(id=>$(id).addEventListener("input",()=>{updateFocusLabels();if(image){invalidatePlan();prepareImage();}}));
 canvas.addEventListener("click",event=>{if(!image)return;const rect=canvas.getBoundingClientRect();focusPoint={x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};updateFocusLabels();invalidatePlan();prepareImage();});
 updateFocusLabels();
-["brightness","contrast","gamma","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
+["brightness","contrast","gamma","localContrast","shadowLift","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
-$("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma"].forEach((id,i)=>$(id).value=[0,1,1][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
+$("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,50,25][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:300,lines:7500,darkness:.62,brightness:6,contrast:1.08,gamma:1.12,detail:55,localContrast:50,shadowLift:25};Object.entries(values).forEach(([id,value])=>$(id).value=value);$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
