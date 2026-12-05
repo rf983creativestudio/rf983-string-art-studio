@@ -88,3 +88,11 @@ Photos are loaded and processed locally. The app does not upload images or send 
 - The local target-preparation stage applies a smooth Gaussian importance boost around that point before the worker optimises the route. This can help reserve more thread detail for a face or other important subject region.
 - Focus coordinates and controls are included in project JSON. The focus marker is a preparation overlay, not part of the final string-art export.
 - This is manual, classical image weighting—not AI face detection, face recognition or semantic segmentation. It does not guarantee facial likeness; compare previews and tune the focus area.
+
+
+## Portrait clarity update
+- Added a one-click portrait setup with balanced starting values for nail count, line budget, tone and edge detail.
+- Added local facial contrast using an integral-image neighbourhood average. This enhances local light/dark transitions (such as eyes, nostrils, lips and facial outline) without applying a single heavy global contrast boost to the entire image.
+- Added shadow recovery to lift dark hair and background regions so they are less likely to merge into one large dark mass.
+- Both controls run locally in the browser and are saved with project settings. Existing project files remain importable with safe defaults for the new fields.
+- This is classical image processing, not face recognition or semantic face segmentation. The algorithm cannot guarantee a perfect likeness; final quality depends on source lighting, crop, nail layout, thread thickness and physical build testing.
