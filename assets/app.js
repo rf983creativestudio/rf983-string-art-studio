@@ -5,12 +5,12 @@ const canvas=$("artCanvas"),ctx=canvas.getContext("2d");
 const source=document.createElement("canvas"),sctx=source.getContext("2d",{willReadFrequently:true});
 const N=420, STORE="rf983-string-art-projects-v2";
 let image=null,sequence=[],pins=[],step=0,timer=null,worker=null,generated=false,projectName="Untitled string-art project",settings={},focusPoint={x:.5,y:.5};
-const controls=["pins","lines","darkness","brightness","contrast","gamma","detail","localContrast","shadowLift"];
+const controls=["pins","lines","darkness","brightness","contrast","gamma","detail","localContrast","shadowLift","facePriority"]
 controls.forEach(id=>$(id).addEventListener("input",()=>{const out=$(id+"Out");if(out)out.textContent=id==="lines"?Number($(id).value).toLocaleString():(["darkness","contrast","gamma"].includes(id)?Number($(id).value).toFixed(2):$(id).value);invalidatePlan();}));
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,localContrast:+$("localContrast").value,shadowLift:+$("shadowLift").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,backgroundMode:$("backgroundMode").value,focusStrength:+$("focusStrength").value,focusRadius:+$("focusRadius").value,focusX:focusPoint.x,focusY:focusPoint.y,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
+function readSettings(){return {n:+$("pins").value,max:+$("lines").value,dark:+$("darkness").value,brightness:+$("brightness").value,contrast:+$("contrast").value,gamma:+$("gamma").value,detail:+$("detail").value,localContrast:+$("localContrast").value,shadowLift:+$("shadowLift").value,facePriority:+$("facePriority").value,color:$("lineColor").value,invert:$("invert").value,crop:$("crop").value,backgroundMode:$("backgroundMode").value,focusStrength:+$("focusStrength").value,focusRadius:+$("focusRadius").value,focusX:focusPoint.x,focusY:focusPoint.y,size:$("size").value,customSize:+$("customSize").value,shape:$("boardShape").value,waste:+$("wastePercent").value,spoolLength:+$("spoolLength").value,spoolPrice:+$("spoolPrice").value};}
 function invalidatePlan(){if(worker){worker.terminate();worker=null;$("generate").disabled=!image;$("engineState").textContent="GENERATION CANCELLED";}if(!generated&&!sequence.length)return;stopPlayback();generated=false;sequence=[];step=0;$("sequence").innerHTML='<p class="muted">Settings changed. Generate a new plan to refresh the instructions.</p>';$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a new plan to see the first connection.";["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt","prevStep","nextStep"].forEach(id=>$(id).disabled=true);$("threadEstimate").textContent="—";$("threadWithSlack").textContent="Generate a new pattern first";$("metricLines").textContent="—";$("metricPins").textContent="—";$("metricLength").textContent="—";$("engineState").textContent="SETTINGS CHANGED";}
-function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("localContrast").value=s.localContrast??50;$("shadowLift").value=s.shadowLift??25;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("backgroundMode").value=s.backgroundMode||"off";$("focusStrength").value=s.focusStrength??45;$("focusRadius").value=s.focusRadius??22;focusPoint={x:Number.isFinite(s.focusX)?Math.max(0,Math.min(1,s.focusX)):.5,y:Number.isFinite(s.focusY)?Math.max(0,Math.min(1,s.focusY)):.5};$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));updateFocusLabels();}
+function applySettings(s){$("pins").value=s.n;$("lines").value=s.max;$("darkness").value=s.dark;$("brightness").value=s.brightness;$("contrast").value=s.contrast;$("gamma").value=s.gamma;$("detail").value=s.detail??35;$("localContrast").value=s.localContrast??50;$("shadowLift").value=s.shadowLift??25;$("facePriority").value=s.facePriority??85;$("lineColor").value=s.color;$("invert").value=s.invert;$("crop").value=s.crop;$("backgroundMode").value=s.backgroundMode||"off";$("focusStrength").value=s.focusStrength??45;$("focusRadius").value=s.focusRadius??22;focusPoint={x:Number.isFinite(s.focusX)?Math.max(0,Math.min(1,s.focusX)):.5,y:Number.isFinite(s.focusY)?Math.max(0,Math.min(1,s.focusY)):.5};$("size").value=s.size;$("customSize").value=s.customSize??40;$("customSizeField").hidden=s.size!=="custom";$("boardShape").value=s.shape;$("wastePercent").value=s.waste??15;$("spoolLength").value=s.spoolLength??100;$("spoolPrice").value=s.spoolPrice??150;controls.forEach(id=>$(id).dispatchEvent(new Event("input")));updateFocusLabels();}
 function makeCornerBackgroundMask(data){
  const mask=new Uint8Array(N*N),queue=new Int32Array(N*N),threshold=58*58;
  const seeds=[0,N-1,(N-1)*N,N*N-1];
@@ -38,12 +38,15 @@ function prepareImage(){
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=y*N+x,i=p*4;gray[p]=(.2126*d.data[i]+.7152*d.data[i+1]+.0722*d.data[i+2])/255;}
  for(let y=1;y<=N;y++){let row=0;for(let x=1;x<=N;x++){row+=gray[(y-1)*N+x-1];integral[y*(N+1)+x]=integral[(y-1)*(N+1)+x]+row;}}
  // Integral-image local contrast preserves local facial transitions without globally crushing shadows.
- const radius=16;
+ const radius=16, microRadius=5;
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
   const p=y*N+x,i=p*4;let g=gray[p];
   if(localAmount>0){const x0=Math.max(0,x-radius),x1=Math.min(N-1,x+radius),y0=Math.max(0,y-radius),y1=Math.min(N-1,y+radius),w=x1-x0+1,h=y1-y0+1,stride=N+1;
    const sum=integral[(y1+1)*stride+x1+1]-integral[y0*stride+x1+1]-integral[(y1+1)*stride+x0]+integral[y0*stride+x0];
-   g+=(g-sum/(w*h))*localAmount*.9;
+   g+=(g-sum/(w*h))*localAmount*.72;
+   const mx0=Math.max(0,x-microRadius),mx1=Math.min(N-1,x+microRadius),my0=Math.max(0,y-microRadius),my1=Math.min(N-1,y+microRadius),mw=mx1-mx0+1,mh=my1-my0+1;
+   const microSum=integral[(my1+1)*stride+mx1+1]-integral[my0*stride+mx1+1]-integral[(my1+1)*stride+mx0]+integral[my0*stride+mx0];
+   g+=(gray[p]-microSum/(mw*mh))*localAmount*.48;
   }
   if(shadowAmount>0)g+=Math.max(0,.62-g)*shadowAmount*.55;
   if(backgroundMask&&backgroundMask[p])g=inv?0:1;
@@ -61,8 +64,8 @@ updateFocusLabels();
 ["brightness","contrast","gamma","localContrast","shadowLift","invert","crop","backgroundMode"].forEach(id=>$(id).addEventListener("input",()=>{if(image){invalidatePlan();prepareImage();}}));
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
-$("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,50,25][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:300,lines:7500,darkness:.62,brightness:6,contrast:1.08,gamma:1.12,detail:55,localContrast:50,shadowLift:25};Object.entries(values).forEach(([id,value])=>$(id).value=value);$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift","facePriority"].forEach((id,i)=>$(id).value=[0,1,1,50,25,85][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:8500,darkness:.58,brightness:5,contrast:1.04,gamma:1.12,detail:60,localContrast:75,shadowLift:30,facePriority:90};Object.entries(values).forEach(([id,value])=>$(id).value=value);$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
@@ -74,8 +77,13 @@ function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Ma
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100,focus=Math.max(0,Math.min(1,(settings.focusStrength??45)/100)),radius=Math.max(.08,Math.min(.5,(settings.focusRadius??22)/100))*N,fx=(settings.focusX??.5)*N,fy=(settings.focusY??.5)*N;
- const gray=i=>(255-d[i*4])/255;
- for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));t[p]=Math.max(0,Math.min(1.5,(base+Math.hypot(gx,gy)*detail*.65)*(1+focus*Math.exp(-((x-fx)*(x-fx)+(y-fy)*(y-fy))/(2*radius*radius)))));}
+ const gray=i=>(255-d[i*4])/255,faceStrength=Math.max(0,Math.min(1,(settings.facePriority??85)/100));
+ const faceX=N*.435,faceY=N*.52,faceRX=N*.315,faceRY=N*.345;
+ for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));
+  const ellipse=Math.sqrt(((x-faceX)/faceRX)**2+((y-faceY)/faceRY)**2),edge=Math.max(0,Math.min(1,(1.12-ellipse)/.24)),faceMask=edge*edge*(3-2*edge);
+  const priority=1+faceStrength*(1.05*faceMask-.62*(1-faceMask));
+  t[p]=Math.max(0,Math.min(1.8,(base+Math.hypot(gx,gy)*detail*.72)*(1+focus*Math.exp(-((x-fx)*(x-fx)+(y-fy)*(y-fy))/(2*radius*radius)))*priority);
+ }
  return t;
 }
 function lineGain(pts,residual,coverage){
