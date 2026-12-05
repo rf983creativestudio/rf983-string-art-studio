@@ -72,7 +72,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,25,10][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:9000,darkness:.42,brightness:0,contrast:1.00,gamma:1.00,detail:65,localContrast:35,shadowLift:8,focusStrength:0,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.45,y:.54};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:360,lines:7200,darkness:.42,brightness:0,contrast:1.00,gamma:1.00,detail:65,localContrast:35,shadowLift:8,focusStrength:0,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.45,y:.54};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
@@ -85,9 +85,9 @@ function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
  const gray=i=>(255-d[i*4])/255;
- // Hand-calibrated map for this exact portrait crop. The soft face region
- // suppresses the room and shoulder; landmark zones preserve the eye and
- // mouth contours without painting artificial facial features.
+ // Sparse, feature-led target: reduce broad skin-tone fill so the face is
+ // not buried under crossings. Preserve only strong facial transitions,
+ // with extra priority around the eyes and mouth.
  const gaussian=(x,y,cx,cy,sx,sy)=>{
   const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
  };
@@ -103,12 +103,11 @@ function makeTarget(){
   const eyeR=gaussian(x/N,y/N,.700,.478,.075,.055);
   const mouth=gaussian(x/N,y/N,.565,.682,.13,.055);
   const features=Math.max(eyeL,eyeR,mouth);
-  // Dark tones retain pupils, brows and nostrils; edge response carries
-  // eyelids, nose contour and lips. Facial zones receive extra edge weight.
-  const tone=Math.pow(base,1.62)*.48;
-  const detail=edge*(.48+1.55*features);
-  const region=.12+1.38*face;
-  t[p]=Math.max(0,Math.min(1.35,(tone+detail)*region));
+  // Skin-tone shading is deliberately sparse. Edges carry the likeness;
+  // feature zones get a little more weight, not a solid dark fill.
+  const tone=Math.pow(base,1.72)*(.10+.12*face);
+  const contour=edge*(.16+.46*face+1.12*features);
+  t[p]=Math.max(0,Math.min(.82,tone+contour));
  }
  return t;
 }
@@ -153,7 +152,7 @@ async function generate(){
  }
 }
 function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
-function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.78;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.27;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
+function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.68;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.22;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
 function renderSequence(){const box=$("sequence");box.innerHTML="";const frag=document.createDocumentFragment();sequence.forEach((z,i)=>{const el=document.createElement("button");el.type="button";el.className="sequence-item"+(i+1===step?" active":"");const small=document.createElement("small");small.textContent="STEP "+(i+1);el.append(small,document.createTextNode((z.from+1)+" → "+(z.to+1)));el.addEventListener("click",()=>{stopPlayback();step=i+1;drawPattern(step);renderSequence();updateStep();});frag.appendChild(el);});box.appendChild(frag);updateStep();}
 function updateStep(){if(!sequence.length){$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a pattern to see the first connection.";return;}const z=sequence[Math.max(0,Math.min(sequence.length-1,step-1))];$("currentConnection").textContent=(z.from+1)+" → "+(z.to+1);$("stepDescription").textContent="Connect nail "+(z.from+1)+" to nail "+(z.to+1)+". Keep one continuous thread; do not cut between steps.";$("prevStep").disabled=step<=1;$("nextStep").disabled=step>=sequence.length;$("progressCount").textContent=step+" / "+sequence.length;}
 function boardCm(){return settings.size==="custom"?Math.max(10,Math.min(200,Number(settings.customSize)||40)):(Number(settings.size)||40);}
