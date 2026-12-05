@@ -1,6 +1,6 @@
 "use strict";
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
-function scoreLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/1.5));let gain=0;for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;const r=residual[y*n+x];gain+=2*r*coverage-coverage*coverage;}return gain;}
+function scoreLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));let gain=0;for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;const r=residual[y*n+x];gain+=2*r*coverage-coverage*coverage;}return gain;}
 function applyLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/1.5));for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;residual[y*n+x]-=coverage;}}
 self.onmessage=async event=>{
  const {target,pins,max,dark,n}=event.data;
