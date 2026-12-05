@@ -30,7 +30,14 @@ function prepareImage(){
  source.width=N;source.height=N;sctx.fillStyle=$("invert").value==="invert"?"#111":"#fff";sctx.fillRect(0,0,N,N);
  const mode=$("crop").value;
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
- else{const side=Math.min(image.width,image.height),sx=(image.width-side)/2,sy=(image.height-side)/2;sctx.drawImage(image,sx,sy,side,side,0,0,N,N);}
+ else{
+  // Fixed portrait crop tuned to the supplied 666×695 photograph:
+  // retain the flower, both eyes, nose, mouth and chin while reducing
+  // empty room and excess shoulders. Scale proportionally for the same photo.
+  const side=Math.min(image.width*.815,image.height*.78);
+  const sx=(image.width-side)/2,sy=image.height*.115;
+  sctx.drawImage(image,sx,sy,side,side,0,0,N,N);
+ }
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
  const localAmount=(+$("localContrast").value||0)/100,shadowAmount=(+$("shadowLift").value||0)/100;
  const backgroundMask=$("backgroundMode").value==="corner"?makeCornerBackgroundMask(d.data):null;
@@ -78,22 +85,30 @@ function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
  const gray=i=>(255-d[i*4])/255;
- // The supplied portrait is framed around a central face. A soft oval mask
- // reduces the dark room and outer hair, while a restrained tonal curve keeps
- // the skin from becoming a solid dark mass. Fine luminance edges preserve
- // eyes, brows, nostrils, lips and the face outline.
- const cx=.49*N,cy=.535*N,rx=.305*N,ry=.335*N;
+ // Hand-calibrated map for this exact portrait crop. The soft face region
+ // suppresses the room and shoulder; landmark zones preserve the eye and
+ // mouth contours without painting artificial facial features.
+ const gaussian=(x,y,cx,cy,sx,sy)=>{
+  const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
+ };
+ const cx=.535*N,cy=.565*N,rx=.405*N,ry=.455*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
   const p=y*N+x,base=gray(p);
   const gx=Math.abs(gray(p-1)-gray(p+1));
   const gy=Math.abs(gray(p-N)-gray(p+N));
+  const edge=Math.min(.9,(gx+gy)*2.15);
   const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
-  const face=Math.exp(-radial*1.65);
-  const regionWeight=.22+1.38*face;
-  const tonal=Math.pow(base,1.42)*.58;
-  const edges=Math.min(.75,(gx+gy)*1.65);
-  const eyeMouthDetail=Math.min(.35,Math.hypot(gx,gy)*2.0)*face;
-  t[p]=Math.max(0,Math.min(1.5,(tonal+edges*.72+eyeMouthDetail)*regionWeight));
+  const face=Math.exp(-radial*1.85);
+  const eyeL=gaussian(x/N,y/N,.415,.455,.075,.055);
+  const eyeR=gaussian(x/N,y/N,.700,.478,.075,.055);
+  const mouth=gaussian(x/N,y/N,.565,.682,.13,.055);
+  const features=Math.max(eyeL,eyeR,mouth);
+  // Dark tones retain pupils, brows and nostrils; edge response carries
+  // eyelids, nose contour and lips. Facial zones receive extra edge weight.
+  const tone=Math.pow(base,1.62)*.48;
+  const detail=edge*(.48+1.55*features);
+  const region=.12+1.38*face;
+  t[p]=Math.max(0,Math.min(1.35,(tone+detail)*region));
  }
  return t;
 }
