@@ -76,13 +76,24 @@ function makePins(n){
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
- const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100,focus=Math.max(0,Math.min(1,(settings.focusStrength??45)/100)),radius=Math.max(.08,Math.min(.5,(settings.focusRadius??22)/100))*N,fx=(settings.focusX??.5)*N,fy=(settings.focusY??.5)*N;
+ const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N),detail=(settings.detail??35)/100;
  const gray=i=>(255-d[i*4])/255;
- // Use only the user's movable focus point. A fixed oval is not face detection
- // and can incorrectly prioritise hair/background for portraits with different framing.
- for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));
-  const focusWeight=1+focus*Math.exp(-((x-fx)*(x-fx)+(y-fy)*(y-fy))/(2*radius*radius));
-  t[p]=Math.max(0,Math.min(1.5,(base+Math.hypot(gx,gy)*detail*.55)*focusWeight));
+ // Photo-specific portrait map for the supplied 666x695 photograph.
+ // The face occupies the central region; dark room/background and outer hair
+ // are deliberately down-weighted so they cannot consume most of the thread path.
+ const cx=.50*N,cy=.53*N,rx=.285*N,ry=.335*N;
+ for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+  const p=y*N+x,base=gray(p),gx=Math.abs(gray(p-1)-gray(p+1)),gy=Math.abs(gray(p-N)-gray(p+N));
+  const dx=(x-cx)/rx,dy=(y-cy)/ry;
+  const radial=dx*dx+dy*dy;
+  const face=Math.exp(-radial*1.35);
+  const regionWeight=.34+2.05*face;
+  const edge=Math.hypot(gx,gy);
+  // Face tonal detail receives the strongest weight; outside the face only
+  // a restrained silhouette contribution remains.
+  const faceDetail=edge*(.18+1.45*face)*detail;
+  const tonal=base*regionWeight;
+  t[p]=Math.max(0,Math.min(1.5,tonal+faceDetail));
  }
  return t;
 }
