@@ -41,3 +41,25 @@ button{min-height:40px}
 
 /* Face-priority portrait optimisation */
 #facePriority{accent-color:var(--gold)}
+
+
+/* Dedicated single-purpose portrait workspace */
+.hero{max-width:1180px;margin:34px auto 24px}
+.workspace{grid-template-columns:minmax(260px,320px) minmax(0,1fr);align-items:start}
+.controls .field,.controls .subheading,.controls>.fineprint,.controls #portraitPreset,.controls #resetImage{display:none!important}
+.controls .upload{margin-bottom:8px}
+.portrait-note{font-size:11px;line-height:1.6;color:#c6d0df;background:#0b1321;border:1px solid #34445b;border-radius:7px;padding:11px;margin:10px 0 0}
+#focusPosition{display:block!important;margin:12px 0 0;color:var(--cream);font-size:10px}
+.controls .section-heading .step-dot{display:none}
+.controls .primary{margin-top:18px}
+#downloadSvg,#downloadCsv,.build-tools,.metrics,.instructions,.export-panel{display:none!important}
+.preview-actions{margin-top:12px}
+.preview-actions #downloadPng{display:inline-flex}
+.preview-panel{min-width:0}
+footer{max-width:1180px;padding-left:24px;padding-right:24px}
+@media(max-width:850px){
+ .workspace{grid-template-columns:1fr}
+ .controls{order:1}
+ .preview-panel{order:2}
+ .controls .primary{margin-top:14px}
+}
