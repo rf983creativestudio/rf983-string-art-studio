@@ -96,10 +96,12 @@ function makeTarget(){
   const gy=Math.abs(gray(p-N)-gray(p+N));
   const diagonal=Math.abs(gray(p-N-1)-gray(p+N+1))+
                   Math.abs(gray(p-N+1)-gray(p+N-1));
-  const edge=Math.min(1,(gx+gy)*1.8+diagonal*.55);
-  // A restrained tonal layer keeps broad facial shadows; edge detail carries identity.
-  const tone=Math.pow(base,1.18)*.12;
-  const detailLayer=edge*(.18+.72*detail);
+  // Balance broad facial planes with fine photographic edges. The previous
+  // edge-heavy target over-rewarded every tiny texture change and cross-hatched
+  // the face; stronger tonal structure lets cheeks, forehead and chin read clearly.
+  const edge=Math.min(1,(gx+gy)*1.35+diagonal*.35);
+  const tone=Math.pow(base,1.12)*.30;
+  const detailLayer=edge*(.10+.42*detail);
   const distance=Math.hypot(x-fx,y-fy);
   const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
   const priority=1+focusStrength*1.65*focus;
