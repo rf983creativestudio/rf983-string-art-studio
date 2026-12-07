@@ -88,31 +88,35 @@ function makeTarget(){
  const gaussian=(x,y,cx,cy,sx,sy)=>{
   const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
  };
- // Landmark coordinates are measured from the supplied portrait after the
- // fixed crop: left/right eyes, brows, nose bridge/base and lips.
- const cx=.545*N,cy=.565*N,rx=.355*N,ry=.405*N;
+ // Re-measured against NEW(2).webp after the fixed near-full square crop.
+ // In this photograph the eyes sit high and left-of-centre; the old profile
+ // placed them too far right and too low, so it was drawing detail in empty skin.
+ const cx=.425*N,cy=.505*N,rx=.345*N,ry=.385*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
   const p=y*N+x,base=gray(p),nx=x/N,ny=y/N;
   const gx=Math.abs(gray(p-1)-gray(p+1));
   const gy=Math.abs(gray(p-N)-gray(p+N));
-  const edge=Math.min(.9,(gx+gy)*2.25);
+  const edge=Math.min(.95,(gx+gy)*2.4);
   const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
-  const face=Math.exp(-radial*1.65);
-  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.052,2));
-  const eyeL=gaussian(nx,ny,.438,.466,.060,.020);
-  const eyeR=gaussian(nx,ny,.666,.492,.060,.020);
-  const browL=gaussian(nx,ny,.435,.415,.072,.016);
-  const browR=gaussian(nx,ny,.675,.432,.072,.016);
-  const noseBridge=gaussian(nx,ny,.565,.540,.018,.064);
-  const noseBase=gaussian(nx,ny,.571,.617,.046,.020);
-  const mouth=gaussian(nx,ny,.566,.708,.100,.024);
-  const flower=gaussian(nx,ny,.205,.330,.105,.100);
-  const features=Math.min(1.8,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
-  // Suppress flat dark room pixels; retain soft facial tone, hair boundaries,
-  // the flower silhouette and strong eye/nose/lip transitions.
-  const tone=Math.pow(base,1.48)*(.012+.170*face);
-  const contour=edge*(.05+.78*face+2.65*features+.85*jaw+.45*flower);
-  t[p]=Math.max(0,Math.min(.96,tone+contour));
+  const face=Math.exp(-radial*1.55);
+  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.05,2));
+  // Landmark centres follow the supplied photo: left eye, right eye,
+  // brows, nose bridge/base and mouth, all in post-crop normalised coordinates.
+  const eyeL=gaussian(nx,ny,.305,.318,.052,.022);
+  const eyeR=gaussian(nx,ny,.455,.334,.052,.022);
+  const browL=gaussian(nx,ny,.305,.278,.064,.015);
+  const browR=gaussian(nx,ny,.462,.292,.064,.015);
+  const noseBridge=gaussian(nx,ny,.385,.425,.019,.070);
+  const noseBase=gaussian(nx,ny,.390,.490,.047,.022);
+  const mouth=gaussian(nx,ny,.390,.550,.088,.027);
+  // The blue flower is a distinct silhouette above the left temple.
+  const flower=gaussian(nx,ny,.158,.224,.092,.086);
+  const features=Math.min(2.1,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
+  // Prioritise actual dark facial features and their edges while retaining
+  // hair/braid contours; avoid inventing a second face-shaped target elsewhere.
+  const tone=Math.pow(base,1.46)*(.014+.145*face);
+  const contour=edge*(.055+.72*face+2.9*features+.82*jaw+.58*flower);
+  t[p]=Math.max(0,Math.min(.98,tone+contour));
  }
  return t;
 }
