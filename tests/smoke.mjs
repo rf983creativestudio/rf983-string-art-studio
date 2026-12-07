@@ -25,7 +25,7 @@ assert.ok(idSet.has("backgroundMode"),"Background cleanup selector is present");
 assert.ok(idSet.has("localContrast")&&idSet.has("shadowLift")&&idSet.has("portraitPreset"),"Portrait controls are present");
 assert.match(js,/Integral-image local contrast/);
 assert.match(js,/function updateFocusLabels\(\)/);
-assert.match(js,/const priority=1\+focusStrength\*1\.65\*focus/);
+assert.match(js,/const priority=1\+focusStrength\*1\.25\*focus/,"Focus weighting matches the current smoothed portrait target");
 assert.match(js,/const kernel=\[1,4,6,4,1\]/,"Portrait target smooths noisy micro-texture before path optimisation");
 assert.match(js,/const tone=Math\.pow\(base,1\.32\)\*\.43/,"Broad facial light and shadow planes drive the portrait");
 assert.match(js,/const detailLayer=edge\*\(\.08\+\.34\*detail\)/,"Smoothed edges retain facial feature definition without overemphasising texture");
