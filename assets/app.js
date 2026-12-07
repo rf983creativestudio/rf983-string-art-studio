@@ -31,11 +31,10 @@ function prepareImage(){
  const mode=$("crop").value;
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
  else{
-  // Face-forward square crop calibrated against the supplied 666×695 photo.
-  // This keeps the crown, blue flower, both eyes, nose, lips and chin in frame,
-  // while enlarging the face instead of wasting most of the board on the room.
-  const side=Math.min(image.width*.871,image.height*.835);
-  const sx=(image.width-side)/2,sy=image.height*.058;
+  // Use a true centred square crop. Avoid guessed offsets tied to one
+  // assumed source resolution, which can shift or cut off the subject.
+  const side=Math.min(image.width,image.height);
+  const sx=(image.width-side)/2,sy=(image.height-side)/2;
   sctx.drawImage(image,sx,sy,side,side,0,0,N,N);
  }
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
@@ -72,7 +71,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,25,10][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:10000,darkness:.42,brightness:0,contrast:1.00,gamma:1.00,detail:65,localContrast:35,shadowLift:8,focusStrength:0,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.45,y:.54};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:7500,darkness:.82,brightness:0,contrast:1.00,gamma:1.00,detail:70,localContrast:35,shadowLift:8,focusStrength:45,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.5,y:.5};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
@@ -83,38 +82,28 @@ function makePins(n){
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
+ // Build the optimisation target entirely from the loaded, processed photograph.
+ // No guessed eye/nose/mouth coordinates: preserve the photo's own tonal edges.
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
- const gray=i=>(255-d[i*4])/255;
- const gaussian=(x,y,cx,cy,sx,sy)=>{
-  const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
- };
- // Coordinates are measured in the new face-forward crop of NEW(2).webp.
- // The face is centred slightly right; the flower sits at the left temple.
- const cx=.57*N,cy=.59*N,rx=.36*N,ry=.40*N;
+ const gray=p=>(255-d[p*4])/255;
+ const detail=Math.max(0,Math.min(1,(+$("detail").value||0)/100));
+ const focusStrength=Math.max(0,Math.min(1,(+$("focusStrength").value||0)/100));
+ const radius=Math.max(8,Math.min(50,(+$("focusRadius").value||22)))/100*N;
+ const fx=focusPoint.x*N,fy=focusPoint.y*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
-  const p=y*N+x,base=gray(p),nx=x/N,ny=y/N;
+  const p=y*N+x,base=gray(p);
   const gx=Math.abs(gray(p-1)-gray(p+1));
   const gy=Math.abs(gray(p-N)-gray(p+N));
-  const edge=Math.min(.95,(gx+gy)*2.4);
-  const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
-  const face=Math.exp(-radial*1.55);
-  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.05,2));
-  // Actual feature centres in the face-forward crop:
-  // left/right eyes, brows, nose bridge/base and mouth.
-  const eyeL=gaussian(nx,ny,.42,.49,.052,.022);
-  const eyeR=gaussian(nx,ny,.72,.52,.052,.022);
-  const browL=gaussian(nx,ny,.41,.44,.064,.015);
-  const browR=gaussian(nx,ny,.73,.46,.064,.015);
-  const noseBridge=gaussian(nx,ny,.58,.60,.019,.070);
-  const noseBase=gaussian(nx,ny,.585,.655,.047,.022);
-  const mouth=gaussian(nx,ny,.58,.72,.088,.027);
-  const flower=gaussian(nx,ny,.16,.33,.092,.086);
-  const features=Math.min(2.1,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
-  // Use the real photo's local luminance edges; the landmark map only
-  // reinforces genuine features and never draws artificial facial shapes.
-  const tone=Math.pow(base,1.38)*(.035+.18*face);
-  const contour=edge*(.10+.55*face+1.8*features+.70*jaw+.35*flower);
-  t[p]=Math.max(0,Math.min(.98,tone+contour));
+  const diagonal=Math.abs(gray(p-N-1)-gray(p+N+1))+
+                  Math.abs(gray(p-N+1)-gray(p+N-1));
+  const edge=Math.min(1,(gx+gy)*1.8+diagonal*.55);
+  // A restrained tonal layer keeps broad facial shadows; edge detail carries identity.
+  const tone=Math.pow(base,1.18)*.12;
+  const detailLayer=edge*(.18+.72*detail);
+  const distance=Math.hypot(x-fx,y-fy);
+  const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
+  const priority=1+focusStrength*1.65*focus;
+  t[p]=Math.max(0,Math.min(.96,(tone+detailLayer)*priority));
  }
  return t;
 }
