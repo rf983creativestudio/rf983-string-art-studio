@@ -32,7 +32,7 @@ self.onmessage=async event=>{
    }
    if(start<0)break;
    if(current!==start){
-    // A recovery bridge is a real physical thread connection: count it
+    // Hard cap: a recovery bridge is a real physical thread connection, so count it
     // against the requested budget and mark it used to prevent repeats.
     if(route.length>=max-1)break;
     used.add(edgeKey(current,start));
