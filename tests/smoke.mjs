@@ -34,7 +34,7 @@ assert.match(js,/const browL=gaussian/);
 assert.match(js,/const noseBridge=gaussian/);
 assert.match(js,/const mouth=gaussian/);
 assert.match(js,/const flower=gaussian\(nx,ny,\.16,\.33/);
-assert.match(js,/const tone=Math\.pow\(base,1\.46\)\*\(\.014\+\.145\*face\)/);
+assert.match(js,/const tone=Math\.pow\(base,1\.38\)\*\(\.035\+\.18\*face\)/);
 assert.match(js,/lines:10000/);
 assert.match(html,/id="pins" type="range" min="80" max="480" step="10" value="420"/);
 assert.match(js,/ctx\.globalAlpha=\.20/);
