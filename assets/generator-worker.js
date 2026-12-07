@@ -4,7 +4,7 @@ function scoreLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Ma
 function applyLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;residual[y*n+x]-=coverage;}}
 self.onmessage=async event=>{
  const {target,pins,max,dark,n}=event.data;
- const residual=new Float32Array(target),used=new Set(),gap=Math.max(5,Math.floor(pins.length*.035)),coverage=Math.min(.24,.052*dark);
+ const residual=new Float32Array(target),used=new Set(),gap=Math.max(5,Math.floor(pins.length*.035)),coverage=Math.min(.20,.042*dark);
  const route=[];let current=0;
  for(let k=0;k<max;k++){
   let best=-1,bestGain=0;
@@ -15,7 +15,7 @@ self.onmessage=async event=>{
    const gain=scoreLine(pins[current],pins[j],residual,n,coverage);
    if(gain>bestGain){bestGain=gain;best=j;}
   }
-  if(best<0||bestGain<.012)break;
+  if(best<0||bestGain<.005)break;
   used.add(edgeKey(current,best));applyLine(pins[current],pins[best],residual,n,coverage);route.push({from:current,to:best});current=best;
   if(k%5===0){self.postMessage({type:"progress",done:k+1,total:max});await new Promise(resolve=>setTimeout(resolve,0));}
  }
