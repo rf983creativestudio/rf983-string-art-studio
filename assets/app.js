@@ -108,11 +108,15 @@ function makeTarget(){
   const diagonal=Math.abs(smooth[p-N-1]-smooth[p+N+1])+
                   Math.abs(smooth[p-N+1]-smooth[p+N-1]);
   const edge=Math.min(1,(gx+gy)*1.7+diagonal*.4);
-  // Broad light/shadow planes carry likeness; softened edges define features.
-  const tone=Math.pow(base,1.32)*.43;
-  const detailLayer=edge*(.08+.34*detail);
+  // Recover only strong original-image micro-details (eyes, lashes, lip edges)
+  // that smoothing would otherwise soften. A threshold rejects low-contrast
+  // skin noise; focus weighting gives the central portrait extra definition.
+  const fine=Math.min(.22,Math.max(0,Math.abs(raw[p]-base)-.035)*.78);
   const distance=Math.hypot(x-fx,y-fy);
   const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
+  // Broad light/shadow planes carry likeness; softened edges define features.
+  const tone=Math.pow(base,1.32)*.43;
+  const detailLayer=edge*(.08+.34*detail)+fine*(.30+.70*focus)*(.35+.65*detail);
   const priority=1+focusStrength*1.25*focus;
   t[p]=Math.max(0,Math.min(.90,(tone+detailLayer)*priority));
  }
