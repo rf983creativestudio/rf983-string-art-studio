@@ -82,30 +82,39 @@ function makePins(n){
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
- // Build the optimisation target entirely from the loaded, processed photograph.
- // No guessed eye/nose/mouth coordinates: preserve the photo's own tonal edges.
+ // Build a multi-scale portrait target. The small Gaussian blur suppresses
+ // skin/sensor texture before edge extraction, so paths follow facial planes
+ // instead of rewarding every tiny contrast change.
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
- const gray=p=>(255-d[p*4])/255;
+ const raw=new Float32Array(N*N),tmp=new Float32Array(N*N),smooth=new Float32Array(N*N);
+ for(let p=0;p<N*N;p++)raw[p]=(255-d[p*4])/255;
+ const kernel=[1,4,6,4,1];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let sum=0;for(let k=-2;k<=2;k++)sum+=raw[y*N+Math.max(0,Math.min(N-1,x+k))]*kernel[k+2];
+  tmp[y*N+x]=sum/16;
+ }
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let sum=0;for(let k=-2;k<=2;k++)sum+=tmp[Math.max(0,Math.min(N-1,y+k))*N+x]*kernel[k+2];
+  smooth[y*N+x]=sum/16;
+ }
  const detail=Math.max(0,Math.min(1,(+$("detail").value||0)/100));
  const focusStrength=Math.max(0,Math.min(1,(+$("focusStrength").value||0)/100));
  const radius=Math.max(8,Math.min(50,(+$("focusRadius").value||22)))/100*N;
  const fx=focusPoint.x*N,fy=focusPoint.y*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
-  const p=y*N+x,base=gray(p);
-  const gx=Math.abs(gray(p-1)-gray(p+1));
-  const gy=Math.abs(gray(p-N)-gray(p+N));
-  const diagonal=Math.abs(gray(p-N-1)-gray(p+N+1))+
-                  Math.abs(gray(p-N+1)-gray(p+N-1));
-  // Balance broad facial planes with fine photographic edges. The previous
-  // edge-heavy target over-rewarded every tiny texture change and cross-hatched
-  // the face; stronger tonal structure lets cheeks, forehead and chin read clearly.
-  const edge=Math.min(1,(gx+gy)*1.35+diagonal*.35);
-  const tone=Math.pow(base,1.12)*.30;
-  const detailLayer=edge*(.10+.42*detail);
+  const p=y*N+x,base=smooth[p];
+  const gx=Math.abs(smooth[p-1]-smooth[p+1]);
+  const gy=Math.abs(smooth[p-N]-smooth[p+N]);
+  const diagonal=Math.abs(smooth[p-N-1]-smooth[p+N+1])+
+                  Math.abs(smooth[p-N+1]-smooth[p+N-1]);
+  const edge=Math.min(1,(gx+gy)*1.7+diagonal*.4);
+  // Broad light/shadow planes carry likeness; softened edges define features.
+  const tone=Math.pow(base,1.32)*.43;
+  const detailLayer=edge*(.08+.34*detail);
   const distance=Math.hypot(x-fx,y-fy);
   const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
-  const priority=1+focusStrength*1.65*focus;
-  t[p]=Math.max(0,Math.min(.96,(tone+detailLayer)*priority));
+  const priority=1+focusStrength*1.25*focus;
+  t[p]=Math.max(0,Math.min(.90,(tone+detailLayer)*priority));
  }
  return t;
 }
