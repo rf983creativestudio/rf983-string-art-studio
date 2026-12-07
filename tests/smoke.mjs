@@ -29,6 +29,8 @@ assert.match(js,/const priority=1\+focusStrength\*1\.25\*focus/,"Focus weighting
 assert.match(js,/const kernel=\[1,4,6,4,1\]/,"Portrait target smooths noisy micro-texture before path optimisation");
 assert.match(js,/const tone=Math\.pow\(base,1\.32\)\*\.43/,"Broad facial light and shadow planes drive the portrait");
 assert.match(js,/const detailLayer=edge\*\(\.08\+\.34\*detail\)/,"Smoothed edges retain facial feature definition without overemphasising texture");
+assert.match(js,/Math\.abs\(raw\[p\]-base\)-\.035/,"Thresholded original-image detail restores high-contrast facial features");
+assert.match(js,/fine\*\(\.30\+\.70\*focus\)/,"Fine detail is prioritised around the portrait focus");
 assert.match(js,/const side=Math\.min\(image\.width,image\.height\)/);
 assert.doesNotMatch(js,/NEW\(2\)\.webp|const eyeL=gaussian/);
 assert.match(js,/Starting the dedicated thread-art engine/);
