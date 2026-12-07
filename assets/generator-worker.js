@@ -6,7 +6,7 @@ self.onmessage=async event=>{
  const {target,pins,max,dark,n}=event.data;
  const residual=new Float32Array(target),used=new Set(),gap=Math.max(5,Math.floor(pins.length*.035)),baseCoverage=Math.min(.20,.042*dark);
  const route=[];let current=0;
- for(let k=0;k<max;k++){
+ for(let k=0;k<max&&route.length<max;k++){
   // Gradually reduce deposition so residual detail is refined over the full route.
   const coverage=baseCoverage*(1-.72*(k/Math.max(1,max-1)));
   let best=-1,bestGain=0;
@@ -32,6 +32,10 @@ self.onmessage=async event=>{
    }
    if(start<0)break;
    if(current!==start){
+    // A recovery bridge is a real physical thread connection: count it
+    // against the requested budget and mark it used to prevent repeats.
+    if(route.length>=max-1)break;
+    used.add(edgeKey(current,start));
     route.push({from:current,to:start});
     applyLine(pins[current],pins[start],residual,n,coverage);
     current=start;
