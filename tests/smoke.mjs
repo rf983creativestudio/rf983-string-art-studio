@@ -44,6 +44,7 @@ assert.match(worker,/type:"progress"/);
 assert.match(worker,/if\(best<0\)\{/);
 assert.match(worker,/globalGain=-Infinity/);
 assert.match(worker,/Find the best remaining edge globally/);
+assert.match(worker,/applyLine\(pins\[current\],pins\[start\],residual,n,coverage\);\s*current=start;/,"Global recovery advances the active nail before applying its selected edge");
 assert.match(worker,/baseCoverage\*\(1-\.72\*\(k\/Math\.max\(1,max-1\)\)\)/);
 assert.doesNotMatch(worker,/bestGain<\.005/);
 assert.match(worker,/Math\.ceil\(Math\.max\(Math\.abs\(dx\),Math\.abs\(dy\)\)\)/);
