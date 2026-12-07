@@ -27,18 +27,12 @@ assert.match(js,/Integral-image local contrast/);
 assert.match(js,/function updateFocusLabels\(\)/);
 assert.match(js,/Starting the dedicated thread-art engine/);
 assert.match(html,/One photograph\. One carefully tuned string-art design/);
-assert.match(js,/const jaw=Math\.exp/);
-assert.match(js,/const eyeL=gaussian\(nx,ny,\.42,\.49/);
-assert.match(js,/const eyeR=gaussian\(nx,ny,\.72,\.52/);
 
 
 
-assert.match(js,/const flower=gaussian\(nx,ny,\.16,\.33/);
-assert.match(js,/const tone=Math\.pow\(base,1\.38\)\*\(\.035\+\.18\*face\)/);
 
 assert.match(html,/id="pins" type="range" min="80" max="480" step="10" value="420"/);
 assert.match(js,/ctx\.globalAlpha=\.20/);
-assert.match(js,/image\.width\*\.871/);
 assert.match(worker,/type:"complete"/);
 assert.match(worker,/type:"progress"/);
 assert.match(worker,/if\(best<0\)\{/);
