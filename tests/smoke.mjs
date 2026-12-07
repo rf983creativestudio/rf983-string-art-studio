@@ -63,6 +63,6 @@ assert.match(worker,/Math\.ceil\(Math\.max\(Math\.abs\(dx\),Math\.abs\(dy\)\)\)/
 console.log("RF983 String Art Studio static smoke checks passed.");
 console.log(`Checked ${ids.length} unique HTML IDs and ${refs.length} JavaScript element references.`);
 
-assert.match(app,/detailLayer=edge\*\(\.08\+\.39\*detail\)/,"Facial fine-detail emphasis is tuned");
+assert.match(js,/detailLayer=edge\*\(\.08\+\.39\*detail\)/,"Facial fine-detail emphasis is tuned");
 assert.match(worker,/density=new Uint8Array\(n\*n\)/,"Thread crossing density is tracked");
 assert.match(worker,/Math\.min\(\.38,crowd\*\.065\)/,"Crowded pixels receive a modest routing penalty");
