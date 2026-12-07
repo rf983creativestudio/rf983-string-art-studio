@@ -106,11 +106,12 @@ function makeTarget(){
   const noseBridge=gaussian(nx,ny,.565,.540,.018,.064);
   const noseBase=gaussian(nx,ny,.571,.617,.046,.020);
   const mouth=gaussian(nx,ny,.566,.708,.100,.024);
+  const flower=gaussian(nx,ny,.205,.330,.105,.100);
   const features=Math.min(1.8,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
-  // Soft tonal modelling keeps cheeks readable; landmark-weighted edges
-  // sharpen the eyes, nostrils and lips without filling the skin with threads.
-  const tone=Math.pow(base,1.48)*(.075+.135*face);
-  const contour=edge*(.18+.72*face+2.65*features+1.10*jaw);
+  // Suppress flat dark room pixels; retain soft facial tone, hair boundaries,
+  // the flower silhouette and strong eye/nose/lip transitions.
+  const tone=Math.pow(base,1.48)*(.012+.170*face);
+  const contour=edge*(.05+.78*face+2.65*features+.85*jaw+.45*flower);
   t[p]=Math.max(0,Math.min(.96,tone+contour));
  }
  return t;
