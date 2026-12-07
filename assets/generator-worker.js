@@ -34,6 +34,7 @@ self.onmessage=async event=>{
    if(current!==start){
     route.push({from:current,to:start});
     applyLine(pins[current],pins[start],residual,n,coverage);
+    current=start;
    }
    best=end;
   }
