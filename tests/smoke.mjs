@@ -37,6 +37,9 @@ assert.match(html,/One photograph\. One carefully tuned string-art design/);
 
 assert.match(html,/id="pins" type="range" min="80" max="480" step="10" value="420"/);
 assert.match(js,/ctx\.globalAlpha=\.20/);
+assert.match(js,/ctx\.lineWidth=\.46/,"Thread strokes stay fine and detailed");
+assert.match(js,/ctx\.lineWidth=2\.7/,"The finished board has a visible circular or square rim");
+assert.match(js,/ctx\.arc\(N\/2,N\/2,N\*\.465,0,Math\.PI\*2\)/,"Circular board rim follows the nail perimeter");
 assert.match(worker,/type:"complete"/);
 assert.match(worker,/type:"progress"/);
 assert.match(worker,/for\(let i=0;i<=steps;i\+=3\)/,"Candidate scoring samples every third pixel for faster optimisation");
