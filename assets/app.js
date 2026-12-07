@@ -71,7 +71,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,25,10][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:5000,darkness:.82,brightness:0,contrast:1.00,gamma:1.00,detail:70,localContrast:35,shadowLift:8,focusStrength:45,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.5,y:.5};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:7500,darkness:.82,brightness:0,contrast:1.00,gamma:1.00,detail:70,localContrast:35,shadowLift:8,focusStrength:45,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.5,y:.5};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
@@ -82,43 +82,28 @@ function makePins(n){
 function rasterLine(a,b){const dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))),pts=[];for(let i=0;i<=len;i++){const t=i/len;pts.push([Math.round(a.x+dx*t),Math.round(a.y+dy*t)]);}return pts;}
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
- // Build a multi-scale portrait target. The small Gaussian blur suppresses
- // skin/sensor texture before edge extraction, so paths follow facial planes
- // instead of rewarding every tiny contrast change.
+ // Build the optimisation target entirely from the loaded, processed photograph.
+ // No guessed eye/nose/mouth coordinates: preserve the photo's own tonal edges.
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
- const raw=new Float32Array(N*N),tmp=new Float32Array(N*N),smooth=new Float32Array(N*N);
- for(let p=0;p<N*N;p++)raw[p]=(255-d[p*4])/255;
- const kernel=[1,4,6,4,1];
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  let sum=0;for(let k=-2;k<=2;k++)sum+=raw[y*N+Math.max(0,Math.min(N-1,x+k))]*kernel[k+2];
-  tmp[y*N+x]=sum/16;
- }
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  let sum=0;for(let k=-2;k<=2;k++)sum+=tmp[Math.max(0,Math.min(N-1,y+k))*N+x]*kernel[k+2];
-  smooth[y*N+x]=sum/16;
- }
+ const gray=p=>(255-d[p*4])/255;
  const detail=Math.max(0,Math.min(1,(+$("detail").value||0)/100));
  const focusStrength=Math.max(0,Math.min(1,(+$("focusStrength").value||0)/100));
  const radius=Math.max(8,Math.min(50,(+$("focusRadius").value||22)))/100*N;
  const fx=focusPoint.x*N,fy=focusPoint.y*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
-  const p=y*N+x,base=smooth[p];
-  const gx=Math.abs(smooth[p-1]-smooth[p+1]);
-  const gy=Math.abs(smooth[p-N]-smooth[p+N]);
-  const diagonal=Math.abs(smooth[p-N-1]-smooth[p+N+1])+
-                  Math.abs(smooth[p-N+1]-smooth[p+N-1]);
-  const edge=Math.min(1,(gx+gy)*1.7+diagonal*.4);
-  // Recover only strong original-image micro-details (eyes, lashes, lip edges)
-  // that smoothing would otherwise soften. A threshold rejects low-contrast
-  // skin noise; focus weighting gives the central portrait extra definition.
-  const fine=Math.min(.22,Math.max(0,Math.abs(raw[p]-base)-.035)*.78);
+  const p=y*N+x,base=gray(p);
+  const gx=Math.abs(gray(p-1)-gray(p+1));
+  const gy=Math.abs(gray(p-N)-gray(p+N));
+  const diagonal=Math.abs(gray(p-N-1)-gray(p+N+1))+
+                  Math.abs(gray(p-N+1)-gray(p+N-1));
+  const edge=Math.min(1,(gx+gy)*1.8+diagonal*.55);
+  // A restrained tonal layer keeps broad facial shadows; edge detail carries identity.
+  const tone=Math.pow(base,1.18)*.12;
+  const detailLayer=edge*(.18+.72*detail);
   const distance=Math.hypot(x-fx,y-fy);
   const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
-  // Broad light/shadow planes carry likeness; softened edges define features.
-  const tone=Math.pow(base,1.32)*.43;
-  const detailLayer=edge*(.08+.39*detail)+fine*(.34+.66*focus)*(.40+.60*detail);
-  const priority=1+focusStrength*1.32*focus;
-  t[p]=Math.max(0,Math.min(.90,(tone+detailLayer)*priority));
+  const priority=1+focusStrength*1.65*focus;
+  t[p]=Math.max(0,Math.min(.96,(tone+detailLayer)*priority));
  }
  return t;
 }
@@ -163,7 +148,7 @@ async function generate(){
  }
 }
 function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
-function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.46;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.20;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.strokeStyle=settings.invert==="invert"?"#b69a63":"#76523b";ctx.lineWidth=2.7;ctx.beginPath();if(settings.shape==="square"){const m=N*.045;ctx.rect(m,m,N-2*m,N-2*m);}else{ctx.arc(N/2,N/2,N*.465,0,Math.PI*2);}ctx.stroke();ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
+function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.68;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.20;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
 function renderSequence(){const box=$("sequence");box.innerHTML="";const frag=document.createDocumentFragment();sequence.forEach((z,i)=>{const el=document.createElement("button");el.type="button";el.className="sequence-item"+(i+1===step?" active":"");const small=document.createElement("small");small.textContent="STEP "+(i+1);el.append(small,document.createTextNode((z.from+1)+" → "+(z.to+1)));el.addEventListener("click",()=>{stopPlayback();step=i+1;drawPattern(step);renderSequence();updateStep();});frag.appendChild(el);});box.appendChild(frag);updateStep();}
 function updateStep(){if(!sequence.length){$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a pattern to see the first connection.";return;}const z=sequence[Math.max(0,Math.min(sequence.length-1,step-1))];$("currentConnection").textContent=(z.from+1)+" → "+(z.to+1);$("stepDescription").textContent="Connect nail "+(z.from+1)+" to nail "+(z.to+1)+". Keep one continuous thread; do not cut between steps.";$("prevStep").disabled=step<=1;$("nextStep").disabled=step>=sequence.length;$("progressCount").textContent=step+" / "+sequence.length;}
 function boardCm(){return settings.size==="custom"?Math.max(10,Math.min(200,Number(settings.customSize)||40)):(Number(settings.size)||40);}
