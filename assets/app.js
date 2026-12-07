@@ -31,11 +31,11 @@ function prepareImage(){
  const mode=$("crop").value;
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
  else{
-  // Fixed portrait crop tuned to the supplied 666×695 photograph:
-  // retain the flower, both eyes, nose, mouth and chin while reducing
-  // empty room and excess shoulders. Scale proportionally for the same photo.
-  const side=Math.min(image.width*.815,image.height*.78);
-  const sx=(image.width-side)/2,sy=image.height*.115;
+  // Fixed crop calibrated against the supplied 666×695 portrait.
+  // Keep the full crown, the complete blue flower, both braids, face and chin.
+  // The near-full-width square avoids cutting the hairline as the old crop did.
+  const side=Math.min(image.width*.976,image.height*.936);
+  const sx=(image.width-side)/2,sy=image.height*.028;
   sctx.drawImage(image,sx,sy,side,side,0,0,N,N);
  }
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
@@ -85,32 +85,32 @@ function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
 function makeTarget(){
  const d=sctx.getImageData(0,0,N,N).data,t=new Float32Array(N*N);
  const gray=i=>(255-d[i*4])/255;
- // Face-first target: keep smooth skin areas quiet and reserve most of the
- // thread detail for narrow landmark bands and the natural face outline.
  const gaussian=(x,y,cx,cy,sx,sy)=>{
   const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
  };
- const cx=.535*N,cy=.565*N,rx=.405*N,ry=.455*N;
+ // Landmark coordinates are measured from the supplied portrait after the
+ // fixed crop: left/right eyes, brows, nose bridge/base and lips.
+ const cx=.545*N,cy=.565*N,rx=.355*N,ry=.405*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
   const p=y*N+x,base=gray(p),nx=x/N,ny=y/N;
   const gx=Math.abs(gray(p-1)-gray(p+1));
   const gy=Math.abs(gray(p-N)-gray(p+N));
-  const edge=Math.min(.9,(gx+gy)*2.15);
+  const edge=Math.min(.9,(gx+gy)*2.25);
   const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
-  const face=Math.exp(-radial*1.85);
-  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.045,2));
-  const eyeL=gaussian(nx,ny,.415,.455,.085,.030);
-  const eyeR=gaussian(nx,ny,.700,.478,.085,.030);
-  const browL=gaussian(nx,ny,.415,.421,.090,.021);
-  const browR=gaussian(nx,ny,.700,.442,.090,.021);
-  const noseBridge=gaussian(nx,ny,.555,.555,.022,.082);
-  const noseBase=gaussian(nx,ny,.565,.615,.055,.024);
-  const mouth=gaussian(nx,ny,.565,.682,.125,.032);
-  const features=Math.max(eyeL,eyeR,browL,browR,noseBridge,noseBase,mouth);
-  // Minimal cheek/forehead fill prevents dense crossings; crisp edges inside
-  // the eye, nose and mouth bands receive the strongest selection priority.
-  const tone=Math.pow(base,1.42)*(.085+.145*face);
-  const contour=edge*(.20+.62*face+3.35*features+1.25*jaw);
+  const face=Math.exp(-radial*1.65);
+  const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.052,2));
+  const eyeL=gaussian(nx,ny,.438,.466,.060,.020);
+  const eyeR=gaussian(nx,ny,.666,.492,.060,.020);
+  const browL=gaussian(nx,ny,.435,.415,.072,.016);
+  const browR=gaussian(nx,ny,.675,.432,.072,.016);
+  const noseBridge=gaussian(nx,ny,.565,.540,.018,.064);
+  const noseBase=gaussian(nx,ny,.571,.617,.046,.020);
+  const mouth=gaussian(nx,ny,.566,.708,.100,.024);
+  const features=Math.min(1.8,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
+  // Soft tonal modelling keeps cheeks readable; landmark-weighted edges
+  // sharpen the eyes, nostrils and lips without filling the skin with threads.
+  const tone=Math.pow(base,1.48)*(.075+.135*face);
+  const contour=edge*(.18+.72*face+2.65*features+1.10*jaw);
   t[p]=Math.max(0,Math.min(.96,tone+contour));
  }
  return t;
