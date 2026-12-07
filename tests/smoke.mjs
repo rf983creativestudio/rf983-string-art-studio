@@ -25,6 +25,10 @@ assert.ok(idSet.has("backgroundMode"),"Background cleanup selector is present");
 assert.ok(idSet.has("localContrast")&&idSet.has("shadowLift")&&idSet.has("portraitPreset"),"Portrait controls are present");
 assert.match(js,/Integral-image local contrast/);
 assert.match(js,/function updateFocusLabels\(\)/);
+assert.match(js,/const priority=1\+focusStrength\*1\.65\*focus/);
+assert.match(js,/const detailLayer=edge\*\(\.18\+\.72\*detail\)/);
+assert.match(js,/const side=Math\.min\(image\.width,image\.height\)/);
+assert.doesNotMatch(js,/NEW\(2\)\.webp|const eyeL=gaussian/);
 assert.match(js,/Starting the dedicated thread-art engine/);
 assert.match(html,/One photograph\. One carefully tuned string-art design/);
 
