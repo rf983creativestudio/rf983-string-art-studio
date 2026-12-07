@@ -1,6 +1,6 @@
 "use strict";
 function edgeKey(a,b){return Math.min(a,b)+":"+Math.max(a,b);}
-function scoreLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));let gain=0;for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;const r=residual[y*n+x];gain+=2*r*coverage-coverage*coverage;}return gain;}
+function scoreLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));let gain=0;for(let i=0;i<=steps;i+=3){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;const r=residual[y*n+x];gain+=(2*r*coverage-coverage*coverage)*3;}if(steps%3){const x=Math.round(b.x),y=Math.round(b.y);if(x>=1&&x<n-1&&y>=1&&y<n-1){const r=residual[y*n+x];gain+=2*r*coverage-coverage*coverage;}}return gain;}
 function applyLine(a,b,residual,n,coverage){const dx=b.x-a.x,dy=b.y-a.y,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));for(let i=0;i<=steps;i++){const t=i/steps,x=Math.round(a.x+dx*t),y=Math.round(a.y+dy*t);if(x<1||x>=n-1||y<1||y>=n-1)continue;residual[y*n+x]-=coverage;}}
 self.onmessage=async event=>{
  const {target,pins,max,dark,n}=event.data;
@@ -43,7 +43,7 @@ self.onmessage=async event=>{
    best=end;
   }
   used.add(edgeKey(current,best));applyLine(pins[current],pins[best],residual,n,coverage);route.push({from:current,to:best});current=best;
-  if(k%5===0){self.postMessage({type:"progress",done:k+1,total:max});await new Promise(resolve=>setTimeout(resolve,0));}
+  if(k%20===0){self.postMessage({type:"progress",done:k+1,total:max});await new Promise(resolve=>setTimeout(resolve,0));}
  }
  self.postMessage({type:"complete",sequence:route});
 };
