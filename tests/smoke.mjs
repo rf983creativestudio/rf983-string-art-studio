@@ -39,6 +39,10 @@ assert.match(html,/id="pins" type="range" min="80" max="480" step="10" value="42
 assert.match(js,/ctx\.globalAlpha=\.20/);
 assert.match(worker,/type:"complete"/);
 assert.match(worker,/type:"progress"/);
+assert.match(worker,/for\(let i=0;i<=steps;i\+=3\)/,"Candidate scoring samples every third pixel for faster optimisation");
+assert.match(worker,/if\(k%20===0\)/,"Progress updates are batched to reduce worker overhead");
+assert.match(js,/lines:5000/,"Portrait preset uses a faster default connection budget");
+assert.match(html,/id="lines" type="range" min="300" max="10000" step="100" value="5000"/);
 assert.match(worker,/if\(best<0\)\{/);
 assert.match(worker,/k<max&&route\.length<max/,"The output never exceeds the requested connection budget");
 assert.match(worker,/if\(route\.length>=max-1\)break/,"Recovery bridges count towards the connection budget");
