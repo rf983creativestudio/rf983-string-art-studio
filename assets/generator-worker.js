@@ -17,7 +17,26 @@ self.onmessage=async event=>{
    const gain=scoreLine(pins[current],pins[j],residual,n,coverage);
    if(gain>bestGain){bestGain=gain;best=j;}
   }
-  if(best<0)break;
+  if(best<0){
+   // The current nail can become locally exhausted while useful edges remain elsewhere.
+   // Find the best remaining edge globally, then bridge to its start to preserve one continuous thread route.
+   let start=-1,end=-1,globalGain=-Infinity;
+   for(let a=0;a<pins.length;a++){
+    for(let b=0;b<pins.length;b++){
+     if(a===b)continue;
+     const delta=Math.abs(a-b);if(Math.min(delta,pins.length-delta)<gap)continue;
+     if(used.has(edgeKey(a,b)))continue;
+     const gain=scoreLine(pins[a],pins[b],residual,n,coverage);
+     if(gain>globalGain){globalGain=gain;start=a;end=b;}
+    }
+   }
+   if(start<0)break;
+   if(current!==start){
+    route.push({from:current,to:start});
+    applyLine(pins[current],pins[start],residual,n,coverage);
+   }
+   best=end;
+  }
   used.add(edgeKey(current,best));applyLine(pins[current],pins[best],residual,n,coverage);route.push({from:current,to:best});current=best;
   if(k%5===0){self.postMessage({type:"progress",done:k+1,total:max});await new Promise(resolve=>setTimeout(resolve,0));}
  }
