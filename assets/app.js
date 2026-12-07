@@ -31,11 +31,11 @@ function prepareImage(){
  const mode=$("crop").value;
  if(mode==="contain"){const scale=Math.min(N/image.width,N/image.height),w=image.width*scale,h=image.height*scale;sctx.drawImage(image,(N-w)/2,(N-h)/2,w,h);}
  else{
-  // Fixed crop calibrated against the supplied 666×695 portrait.
-  // Keep the full crown, the complete blue flower, both braids, face and chin.
-  // The near-full-width square avoids cutting the hairline as the old crop did.
-  const side=Math.min(image.width*.976,image.height*.936);
-  const sx=(image.width-side)/2,sy=image.height*.028;
+  // Face-forward square crop calibrated against the supplied 666×695 photo.
+  // This keeps the crown, blue flower, both eyes, nose, lips and chin in frame,
+  // while enlarging the face instead of wasting most of the board on the room.
+  const side=Math.min(image.width*.871,image.height*.835);
+  const sx=(image.width-side)/2,sy=image.height*.058;
   sctx.drawImage(image,sx,sy,side,side,0,0,N,N);
  }
  const d=sctx.getImageData(0,0,N,N),bright=+$("brightness").value,contrast=+$("contrast").value,gamma=+$("gamma").value,inv=$("invert").value==="invert";
@@ -88,10 +88,9 @@ function makeTarget(){
  const gaussian=(x,y,cx,cy,sx,sy)=>{
   const dx=(x-cx)/sx,dy=(y-cy)/sy;return Math.exp(-.5*(dx*dx+dy*dy));
  };
- // Re-measured against NEW(2).webp after the fixed near-full square crop.
- // In this photograph the eyes sit high and left-of-centre; the old profile
- // placed them too far right and too low, so it was drawing detail in empty skin.
- const cx=.425*N,cy=.505*N,rx=.345*N,ry=.385*N;
+ // Coordinates are measured in the new face-forward crop of NEW(2).webp.
+ // The face is centred slightly right; the flower sits at the left temple.
+ const cx=.57*N,cy=.59*N,rx=.36*N,ry=.40*N;
  for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
   const p=y*N+x,base=gray(p),nx=x/N,ny=y/N;
   const gx=Math.abs(gray(p-1)-gray(p+1));
@@ -100,20 +99,19 @@ function makeTarget(){
   const radial=((x-cx)*(x-cx))/(rx*rx)+((y-cy)*(y-cy))/(ry*ry);
   const face=Math.exp(-radial*1.55);
   const jaw=Math.exp(-.5*Math.pow((Math.sqrt(radial)-.91)/.05,2));
-  // Landmark centres follow the supplied photo: left eye, right eye,
-  // brows, nose bridge/base and mouth, all in post-crop normalised coordinates.
-  const eyeL=gaussian(nx,ny,.305,.318,.052,.022);
-  const eyeR=gaussian(nx,ny,.455,.334,.052,.022);
-  const browL=gaussian(nx,ny,.305,.278,.064,.015);
-  const browR=gaussian(nx,ny,.462,.292,.064,.015);
-  const noseBridge=gaussian(nx,ny,.385,.425,.019,.070);
-  const noseBase=gaussian(nx,ny,.390,.490,.047,.022);
-  const mouth=gaussian(nx,ny,.390,.550,.088,.027);
-  // The blue flower is a distinct silhouette above the left temple.
-  const flower=gaussian(nx,ny,.158,.224,.092,.086);
+  // Actual feature centres in the face-forward crop:
+  // left/right eyes, brows, nose bridge/base and mouth.
+  const eyeL=gaussian(nx,ny,.42,.49,.052,.022);
+  const eyeR=gaussian(nx,ny,.72,.52,.052,.022);
+  const browL=gaussian(nx,ny,.41,.44,.064,.015);
+  const browR=gaussian(nx,ny,.73,.46,.064,.015);
+  const noseBridge=gaussian(nx,ny,.58,.60,.019,.070);
+  const noseBase=gaussian(nx,ny,.585,.655,.047,.022);
+  const mouth=gaussian(nx,ny,.58,.72,.088,.027);
+  const flower=gaussian(nx,ny,.16,.33,.092,.086);
   const features=Math.min(2.1,eyeL+eyeR+browL+browR+noseBridge+noseBase+mouth);
-  // Prioritise actual dark facial features and their edges while retaining
-  // hair/braid contours; avoid inventing a second face-shaped target elsewhere.
+  // Use the real photo's local luminance edges; the landmark map only
+  // reinforces genuine features and never draws artificial facial shapes.
   const tone=Math.pow(base,1.46)*(.014+.145*face);
   const contour=edge*(.055+.72*face+2.9*features+.82*jaw+.58*flower);
   t[p]=Math.max(0,Math.min(.98,tone+contour));
