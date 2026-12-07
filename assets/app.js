@@ -71,7 +71,7 @@ updateFocusLabels();
 ["lineColor","size","boardShape"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="size")$("customSizeField").hidden=$("size").value!=="custom";invalidatePlan();}));
 $("customSize").addEventListener("input",invalidatePlan);
 $("resetImage").addEventListener("click",()=>{["brightness","contrast","gamma","localContrast","shadowLift"].forEach((id,i)=>$(id).value=[0,1,1,25,10][i]);$("invert").value="normal";$("crop").value="square";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();});
-$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:7500,darkness:.82,brightness:0,contrast:1.00,gamma:1.00,detail:70,localContrast:35,shadowLift:8,focusStrength:45,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.5,y:.5};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
+$("portraitPreset").addEventListener("click",()=>{const values={pins:420,lines:5000,darkness:.82,brightness:0,contrast:1.00,gamma:1.00,detail:70,localContrast:35,shadowLift:8,focusStrength:45,focusRadius:30};Object.entries(values).forEach(([id,value])=>$(id).value=value);focusPoint={x:.5,y:.5};updateFocusLabels();$("crop").value="square";$("backgroundMode").value="off";$("lineColor").value="black";controls.forEach(id=>$(id).dispatchEvent(new Event("input")));prepareImage();$("engineState").textContent="PORTRAIT CLARITY SETUP";});
 function makePins(n){
  const a=[],m=N*.045,span=N-2*m;
  if(settings.shape==="square"){
