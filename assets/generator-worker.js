@@ -15,7 +15,7 @@ self.onmessage=async event=>{
    const gain=scoreLine(pins[current],pins[j],residual,n,coverage);
    if(gain>bestGain){bestGain=gain;best=j;}
   }
-  if(best<0||bestGain<.005)break;
+  if(best<0)break;
   used.add(edgeKey(current,best));applyLine(pins[current],pins[best],residual,n,coverage);route.push({from:current,to:best});current=best;
   if(k%5===0){self.postMessage({type:"progress",done:k+1,total:max});await new Promise(resolve=>setTimeout(resolve,0));}
  }
