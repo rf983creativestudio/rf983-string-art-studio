@@ -1,4 +1,4 @@
-const CACHE="rf983-string-art-studio-shell-v22-fast-scoring";
+const CACHE="rf983-string-art-studio-shell-v23-faster-scoring";
 const CORE=["./","./index.html","./assets/style.css","./assets/app.js","./assets/generator-worker.js","./manifest.webmanifest","./assets/icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
