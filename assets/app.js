@@ -116,8 +116,8 @@ function makeTarget(){
   const focus=Math.exp(-.5*(distance/radius)*(distance/radius));
   // Broad light/shadow planes carry likeness; softened edges define features.
   const tone=Math.pow(base,1.32)*.43;
-  const detailLayer=edge*(.08+.34*detail)+fine*(.30+.70*focus)*(.35+.65*detail);
-  const priority=1+focusStrength*1.25*focus;
+  const detailLayer=edge*(.08+.39*detail)+fine*(.34+.66*focus)*(.40+.60*detail);
+  const priority=1+focusStrength*1.32*focus;
   t[p]=Math.max(0,Math.min(.90,(tone+detailLayer)*priority));
  }
  return t;
