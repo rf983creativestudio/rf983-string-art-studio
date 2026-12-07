@@ -26,7 +26,8 @@ assert.ok(idSet.has("localContrast")&&idSet.has("shadowLift")&&idSet.has("portra
 assert.match(js,/Integral-image local contrast/);
 assert.match(js,/function updateFocusLabels\(\)/);
 assert.match(js,/const priority=1\+focusStrength\*1\.65\*focus/);
-assert.match(js,/const detailLayer=edge\*\(\.18\+\.72\*detail\)/);
+assert.match(js,/const detailLayer=edge\*\(\.10\+\.42\*detail\)/,"Target balances portrait tones with controlled edge detail");
+assert.match(js,/const tone=Math\.pow\(base,1\.12\)\*\.30/,"Broad facial tonal planes remain visible in the target");
 assert.match(js,/const side=Math\.min\(image\.width,image\.height\)/);
 assert.doesNotMatch(js,/NEW\(2\)\.webp|const eyeL=gaussian/);
 assert.match(js,/Starting the dedicated thread-art engine/);
