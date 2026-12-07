@@ -42,6 +42,7 @@ assert.match(js,/image\.width\*\.871/);
 assert.match(worker,/type:"complete"/);
 assert.match(worker,/type:"progress"/);
 assert.match(worker,/if\(best<0\)break/);
+assert.match(worker,/baseCoverage\*\(1-\.72\*\(k\/Math\.max\(1,max-1\)\)\)/);
 assert.doesNotMatch(worker,/bestGain<\.005/);
 assert.match(worker,/Math\.ceil\(Math\.max\(Math\.abs\(dx\),Math\.abs\(dy\)\)\)/);
 console.log("RF983 String Art Studio static smoke checks passed.");
