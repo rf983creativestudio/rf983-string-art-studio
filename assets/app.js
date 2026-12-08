@@ -126,7 +126,7 @@ async function generate(){
  try{
   const response=await fetch("./assets/final-420-nail-sequence.csv",{cache:"no-store"});
   if(!response.ok)throw new Error("Sequence file could not be loaded ("+response.status+")");
-  const csv=await response.text(),rows=csv.trim().split(/\\r?\\n/);
+  const csv=await response.text(),rows=csv.trim().split(/\r?\n/);
   if(rows.length!==5001||rows[0].trim()!=="Step,From nail,To nail")throw new Error("Expected exactly 5,000 sequence rows.");
   const parsed=[];
   for(let i=1;i<rows.length;i++){const f=rows[i].split(",").map(Number);
