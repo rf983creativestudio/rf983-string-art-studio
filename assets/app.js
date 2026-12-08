@@ -117,37 +117,31 @@ function applyLine(pts,residual,coverage){
 }
 async function generate(){
  if(!image)return;stopPlayback();if(worker){worker.terminate();worker=null;}
- const s=readSettings();s.max=Math.min(5000,Math.max(300,s.max));$("lines").value=s.max;const linesOut=$("linesOut");if(linesOut)linesOut.textContent=s.max.toLocaleString();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);
- $("generate").disabled=true;$("engineState").textContent="OPTIMISING IN BACKGROUND";$("progressText").textContent="Preparing target image";$("progressBar").style.width="0%";
- await new Promise(resolve=>setTimeout(resolve,0));
- const target=makeTarget();
+ const s=readSettings();s.n=420;s.max=5000;s.shape="circle";
+ $("pins").value=420;$("lines").value=5000;$("pinsOut").textContent="420";$("linesOut").textContent="5,000";
+ settings=s;pins=makePins(420);sequence=[];step=0;generated=false;
+ $("generate").disabled=true;$("engineState").textContent="LOADING FIXED ROUTE";
+ $("progressText").textContent="Loading the verified 5,000-connection sequence…";
+ $("progressCount").textContent="0 / 5,000";$("progressBar").style.width="0%";
  try{
-  worker=new Worker("./assets/generator-worker.js");
-  worker.onmessage=event=>{
-   const msg=event.data||{};
-   if(msg.type==="progress"){$("progressText").textContent="Optimising candidate thread paths…";$("progressCount").textContent=msg.done.toLocaleString()+" / "+msg.total.toLocaleString();$("progressBar").style.width=(msg.done/msg.total*100).toFixed(1)+"%";}
-   if(msg.type==="complete"){
-    sequence=Array.isArray(msg.sequence)?msg.sequence:[];worker.terminate();worker=null;generated=sequence.length>0;step=generated?1:0;
-    drawPattern(sequence.length);renderSequence();updateEstimates();$("generate").disabled=false;
-    $("engineState").textContent=generated?"PLAN GENERATED":"NO USEFUL PATH";$("progressText").textContent=generated?"Background optimisation complete":"Try different image adjustments";
-    $("progressCount").textContent=sequence.length.toLocaleString()+" connections";$("progressBar").style.width="100%";
-    ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=!generated);
-    $("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
-   }
-  };
-  worker.onerror=error=>{
-   if(worker){worker.terminate();worker=null;}
-   $("generate").disabled=false;$("engineState").textContent="ENGINE ERROR";$("progressText").textContent="The background engine stopped. Reload the page and try again.";
-   console.error("RF983 generation worker error",error);
-  };
-  worker.postMessage({target:target.buffer,pins,max:s.max,dark:s.dark,n:N},[target.buffer]);
- }catch(error){
-  if(worker){worker.terminate();worker=null;}
-  $("generate").disabled=false;$("engineState").textContent="WORKER UNAVAILABLE";$("progressText").textContent="This browser could not start the background generator.";
-  console.error(error);
- }
-}
-function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
+  const response=await fetch("./assets/final-420-nail-sequence.csv",{cache:"no-store"});
+  if(!response.ok)throw new Error("Sequence file could not be loaded ("+response.status+")");
+  const csv=await response.text(),rows=csv.trim().split(/\\r?\\n/);
+  if(rows.length!==5001||rows[0].trim()!=="Step,From nail,To nail")throw new Error("Expected exactly 5,000 sequence rows.");
+  const parsed=[];
+  for(let i=1;i<rows.length;i++){const f=rows[i].split(",").map(Number);
+   if(f.length!==3||f[0]!==i||!Number.isInteger(f[1])||!Number.isInteger(f[2])||f[1]<1||f[1]>420||f[2]<1||f[2]>420)throw new Error("Invalid nail data at step "+i);
+   parsed.push({from:f[1]-1,to:f[2]-1});
+  }
+  if(parsed[0].from!==0)throw new Error("Route must start at nail 1.");
+  for(let i=1;i<parsed.length;i++)if(parsed[i].from!==parsed[i-1].to)throw new Error("Sequence continuity error at step "+(i+1)+".");
+  sequence=parsed;generated=true;step=1;drawPattern(sequence.length);renderSequence();updateEstimates();
+  $("engineState").textContent="FIXED SEQUENCE LOADED";$("progressText").textContent="Exact supplied route loaded — no route optimisation performed.";
+  $("progressCount").textContent="5,000 / 5,000";$("progressBar").style.width="100%";
+  ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=false);
+  $("prevStep").disabled=true;$("nextStep").disabled=false;
+ }catch(error){generated=false;sequence=[];step=0;$("engineState").textContent="FIXED ROUTE ERROR";$("progressText").textContent=error.message||"Could not load supplied route.";$("progressCount").textContent="0 / 5,000";$("generate").disabled=false;console.error("RF983 fixed sequence error",error);}
+}function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
 function drawPattern(upto){const bg=settings.invert==="invert"?"#111820":"#f8f5ed";ctx.fillStyle=bg;ctx.fillRect(0,0,900,900);if(!pins.length)return;ctx.save();ctx.scale(900/N,900/N);ctx.lineWidth=.68;ctx.lineCap="round";for(let i=0;i<Math.min(upto,sequence.length);i++){const z=sequence[i];ctx.globalAlpha=.20;ctx.strokeStyle=colorAt(i);ctx.beginPath();ctx.moveTo(pins[z.from].x,pins[z.from].y);ctx.lineTo(pins[z.to].x,pins[z.to].y);ctx.stroke();}ctx.globalAlpha=1;ctx.fillStyle=settings.invert==="invert"?"#e8d6b2":"#76523b";for(const p of pins){ctx.beginPath();ctx.arc(p.x,p.y,1.7,0,Math.PI*2);ctx.fill();}ctx.restore();}
 function renderSequence(){const box=$("sequence");box.innerHTML="";const frag=document.createDocumentFragment();sequence.forEach((z,i)=>{const el=document.createElement("button");el.type="button";el.className="sequence-item"+(i+1===step?" active":"");const small=document.createElement("small");small.textContent="STEP "+(i+1);el.append(small,document.createTextNode((z.from+1)+" → "+(z.to+1)));el.addEventListener("click",()=>{stopPlayback();step=i+1;drawPattern(step);renderSequence();updateStep();});frag.appendChild(el);});box.appendChild(frag);updateStep();}
 function updateStep(){if(!sequence.length){$("currentConnection").textContent="— → —";$("stepDescription").textContent="Generate a pattern to see the first connection.";return;}const z=sequence[Math.max(0,Math.min(sequence.length-1,step-1))];$("currentConnection").textContent=(z.from+1)+" → "+(z.to+1);$("stepDescription").textContent="Connect nail "+(z.from+1)+" to nail "+(z.to+1)+". Keep one continuous thread; do not cut between steps.";$("prevStep").disabled=step<=1;$("nextStep").disabled=step>=sequence.length;$("progressCount").textContent=step+" / "+sequence.length;}
