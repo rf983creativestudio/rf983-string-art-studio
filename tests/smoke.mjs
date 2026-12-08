@@ -22,7 +22,7 @@ assert.match(html,/<meta name="viewport"/);
 assert.match(html,/<link rel="manifest"/);
 assert.match(css,/prefers-reduced-motion/);
 assert.match(js,/rf983-string-art-projects-v2/);
-assert.match(js,/final-420-nail-sequence\.csv/);
+assert.ok(js.includes("final-420-nail-sequence.csv"),"App loads the supplied fixed sequence CSV");
 assert.match(js,/no route optimisation performed/);
 assert.match(js,/function openTiledTemplate\(\)/);
 assert.ok(idSet.has("printTiledTemplate"),"A4 tiled template control is present");
