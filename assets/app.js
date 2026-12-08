@@ -116,35 +116,44 @@ function applyLine(pts,residual,coverage){
  for(const [x,y] of pts){if(x<1||x>=N-1||y<1||y>=N-1)continue;residual[y*N+x]-=coverage;}
 }
 async function generate(){
- if(!image)return;stopPlayback();if(worker){worker.terminate();worker=null;}
- const s=readSettings();s.max=Math.min(5000,Math.max(300,s.max));$("lines").value=s.max;const linesOut=$("linesOut");if(linesOut)linesOut.textContent=s.max.toLocaleString();settings=s;sequence=[];step=0;generated=false;pins=makePins(s.n);
- $("generate").disabled=true;$("engineState").textContent="OPTIMISING IN BACKGROUND";$("progressText").textContent="Preparing target image";$("progressBar").style.width="0%";
- await new Promise(resolve=>setTimeout(resolve,0));
- const target=makeTarget();
+ if(!image)return;
+ stopPlayback();
+ if(worker){worker.terminate();worker=null;}
+ // This studio is now locked to the user's approved 420-nail / 5,000-step route.
+ const s=readSettings();
+ s.n=420;s.max=5000;s.shape="circle";
+ $("pins").value=420;$("lines").value=5000;$("boardShape").value="circle";
+ $("pinsOut").textContent="420";$("linesOut").textContent="5,000";
+ settings=s;sequence=[];step=0;generated=false;pins=makePins(420);
+ $("generate").disabled=true;$("engineState").textContent="LOADING APPROVED ROUTE";
+ $("progressText").textContent="Checking the approved 5,000-connection sequence…";
+ $("progressCount").textContent="0 / 5,000";$("progressBar").style.width="0%";
  try{
-  worker=new Worker("./assets/generator-worker.js");
-  worker.onmessage=event=>{
-   const msg=event.data||{};
-   if(msg.type==="progress"){$("progressText").textContent="Optimising candidate thread paths…";$("progressCount").textContent=msg.done.toLocaleString()+" / "+msg.total.toLocaleString();$("progressBar").style.width=(msg.done/msg.total*100).toFixed(1)+"%";}
-   if(msg.type==="complete"){
-    sequence=Array.isArray(msg.sequence)?msg.sequence:[];worker.terminate();worker=null;generated=sequence.length>0;step=generated?1:0;
-    drawPattern(sequence.length);renderSequence();updateEstimates();$("generate").disabled=false;
-    $("engineState").textContent=generated?"PLAN GENERATED":"NO USEFUL PATH";$("progressText").textContent=generated?"Background optimisation complete":"Try different image adjustments";
-    $("progressCount").textContent=sequence.length.toLocaleString()+" connections";$("progressBar").style.width="100%";
-    ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=!generated);
-    $("prevStep").disabled=true;$("nextStep").disabled=sequence.length<2;
-   }
-  };
-  worker.onerror=error=>{
-   if(worker){worker.terminate();worker=null;}
-   $("generate").disabled=false;$("engineState").textContent="ENGINE ERROR";$("progressText").textContent="The background engine stopped. Reload the page and try again.";
-   console.error("RF983 generation worker error",error);
-  };
-  worker.postMessage({target:target.buffer,pins,max:s.max,dark:s.dark,n:N},[target.buffer]);
+  const response=await fetch("./assets/approved-420-nail-sequence.csv",{cache:"no-store"});
+  if(!response.ok)throw new Error("Could not load the approved sequence file.");
+  const csv=await response.text();
+  const rows=csv.trim().split(/\\r?\\n/);
+  if(rows.length!==5001||rows[0].trim()!=="Step,From nail,To nail")throw new Error("The approved sequence must contain exactly 5,000 steps.");
+  const parsed=[];
+  for(let i=1;i<rows.length;i++){
+   const parts=rows[i].split(",").map(Number);
+   if(parts.length!==3||parts[0]!==i||!Number.isInteger(parts[1])||!Number.isInteger(parts[2])||parts[1]<1||parts[1]>420||parts[2]<1||parts[2]>420)throw new Error("Invalid nail number or step at row "+i+".");
+   if(i>1&&parts[1]!==parsed[i-2].to)throw new Error("Sequence continuity error at step "+i+".");
+   parsed.push({from:parts[1]-1,to:parts[2]-1});
+  }
+  if(parsed[0].from!==0)throw new Error("The route must start at nail 1.");
+  sequence=parsed;generated=true;step=1;
+  drawPattern(sequence.length);renderSequence();updateEstimates();
+  $("engineState").textContent="APPROVED ROUTE LOADED";
+  $("progressText").textContent="Using your exact supplied connection sequence";
+  $("progressCount").textContent="5,000 connections";$("progressBar").style.width="100%";
+  ["downloadPng","downloadSvg","downloadCsv","downloadTemplate","printTiledTemplate","playPattern","saveProject","exportProject","printGuide","downloadTxt"].forEach(id=>$(id).disabled=false);
+  $("prevStep").disabled=true;$("nextStep").disabled=false;$("generate").disabled=false;
  }catch(error){
-  if(worker){worker.terminate();worker=null;}
-  $("generate").disabled=false;$("engineState").textContent="WORKER UNAVAILABLE";$("progressText").textContent="This browser could not start the background generator.";
-  console.error(error);
+  generated=false;sequence=[];$("generate").disabled=false;
+  $("engineState").textContent="SEQUENCE ERROR";
+  $("progressText").textContent=error.message||"Could not load the approved sequence.";
+  console.error("RF983 approved route error",error);
  }
 }
 function colorAt(i){const c=settings.color||$("lineColor").value;const pal={black:"#101014",white:"#f7f4eb",red:"#b42c3c",blue:"#285ca8",gold:"#b58a28",green:"#28734e",multi:["#b42c3c","#285ca8","#b58a28","#28734e"]};return c==="multi"?pal.multi[i%pal.multi.length]:pal[c]||pal.black;}
