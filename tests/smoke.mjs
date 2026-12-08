@@ -8,10 +8,10 @@ const css=fs.readFileSync("assets/style.css","utf8");
 const csv=fs.readFileSync("assets/final-420-nail-sequence.csv","utf8").trim();
 new vm.Script(js,{filename:"assets/app.js"});
 
-const ids=[...html.matchAll(/\\bid="([^"]+)"/g)].map(m=>m[1]);
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,"HTML contains duplicate IDs");
 const idSet=new Set(ids);
-const refs=[...js.matchAll(/\\$\\("([^"]+)"\\)/g)].map(m=>m[1]);
+const refs=[...js.matchAll(/\$\("([^"]+)"\)/g)].map(m=>m[1]);
 const missing=[...new Set(refs.filter(id=>!idSet.has(id)))];
 assert.deepEqual(missing,[],"JavaScript references missing HTML IDs");
 
@@ -22,15 +22,15 @@ assert.match(html,/<meta name="viewport"/);
 assert.match(html,/<link rel="manifest"/);
 assert.match(css,/prefers-reduced-motion/);
 assert.match(js,/rf983-string-art-projects-v2/);
-assert.match(js,/final-420-nail-sequence\\.csv/);
+assert.match(js,/final-420-nail-sequence\.csv/);
 assert.match(js,/no route optimisation performed/);
-assert.match(js,/function openTiledTemplate\\(\\)/);
+assert.match(js,/function openTiledTemplate\(\)/);
 assert.ok(idSet.has("printTiledTemplate"),"A4 tiled template control is present");
 
 assert.match(html,/id="pins" type="range" min="420" max="420" step="1" value="420" disabled/);
 assert.match(html,/id="lines" type="range" min="5000" max="5000" step="1" value="5000" disabled/);
 
-const rows=csv.split(/\\r?\\n/);
+const rows=csv.split(/\r?\n/);
 assert.equal(rows[0],"Step,From nail,To nail","Sequence CSV header is correct");
 assert.equal(rows.length,5001,"Sequence contains exactly 5,000 connections");
 const route=rows.slice(1).map((line,index)=>{
@@ -43,6 +43,5 @@ const route=rows.slice(1).map((line,index)=>{
 });
 assert.equal(route[0][1],1,"Sequence starts at nail 1");
 for(let i=1;i<route.length;i++)assert.equal(route[i][1],route[i-1][2],`Route continuity error at step ${i+1}`);
-assert.equal(route[0][1],1);
 console.log("RF983 fixed-sequence smoke checks passed.");
 console.log(`Checked ${ids.length} unique HTML IDs, ${refs.length} JavaScript references, and all ${route.length} ordered connections.`);
